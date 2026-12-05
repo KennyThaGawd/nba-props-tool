@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NBA Props Lab</title>
+<script>
+// Open the sport used last (the NBA/NFL switch remembers it). #nba in the link forces NBA.
+try {
+  if (location.hash === "#nba") localStorage.setItem("npl_sport", "nba");
+  else if (location.hash === "#nfl" || localStorage.getItem("npl_sport") === "nfl") location.replace("nfl.html");
+} catch (e) {}
+</script>
+<style>
+  :root {
+    --bg: #0f1115; --card: #181b22; --line: #2a2f3a; --text: #e8eaf0;
+    --muted: #8b93a7; --over: #2fbf71; --under: #e5484d; --accent: #f5a524;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.4 -apple-system, system-ui, Segoe UI, Roboto, sans-serif; }
+  header { padding: 14px 16px 8px; position: sticky; top: 0; background: var(--bg); z-index: 2;
+           border-bottom: 1px solid var(--line); }
+  h1 { font-size: 18px; margin: 0 0 2px; }
+  .muted { color: var(--muted); font-size: 12px; }
+  main { padding: 12px 16px 60px; max-width: 720px; margin: 0 auto; }
+  input, select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+                  background: var(--card); color: var(--text); font-size: 16px; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+          padding: 12px; margin: 12px 0; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0; }
+  .chip { flex: none; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line);
+          background: var(--card); color: var(--text); font-size: 14px; }
+  .chip.on { border-color: var(--accent); color: var(--accent); }
+  .pline { display: flex; align-items: center; min-width: 0; flex: 1; gap: 0; white-space: nowrap; }
+  .pline .nm { flex: none; }
+  .pline .col { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .list button { gap: 10px; }
+  .list button > .muted { flex: none; }
+  .list button { display: flex; justify-content: space-between; width: 100%; text-align: left;
+                 padding: 10px 4px; background: none; border: 0; border-bottom: 1px solid var(--line);
+                 color: var(--text); font-size: 15px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 7px 4px; text-align: right; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  .over { color: var(--over); } .under { color: var(--under); }
+  .big { font-size: 20px; font-weight: 600; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .tag { font-size: 12px; padding: 4px 8px; border-radius: 8px; background: #222733; }
+  .bars { display: flex; align-items: flex-end; gap: 3px; height: 110px; position: relative; margin-top: 8px; }
+  .bar { flex: 1; border-radius: 3px 3px 0 0; min-height: 2px; }
+  .lineMark { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--accent); }
+  .barlabels { display: flex; gap: 3px; font-size: 9px; color: var(--muted); }
+  .barlabels span { flex: 1; text-align: center; overflow: hidden; }
+  .back { background: none; border: 0; color: var(--accent); font-size: 15px; padding: 0; margin-bottom: 4px; }
+  .hidden { display: none; }
+  .badge { font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 6px; margin-left: 6px; }
+  .s-Out, .s-Doubtful { background: #4a1d20; color: #ff8a8e; }
+  .s-Questionable { background: #4a3a12; color: #ffcf66; }
+  .s-Probable, .s-Available { background: #163a28; color: #7ee2a8; }
+  .b2b { background: #3a2a4a; color: #d4a8ff; }
+  .starter { background: #13324a; color: #7cc4ff; }
+  .badge:not([class*="s-"]):not(.b2b):not(.starter) { background: #2a2f3a; color: var(--muted); }
+  .stats4 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat { background: #1f232c; border-radius: 10px; padding: 10px; }
+  .stat .big { margin: 2px 0; }
+  .legrow { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+  #picks label.chip { cursor: pointer; }
+  @media (min-width: 900px) {
+    #picks { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; align-items: start; }
+    #picks.hidden { display: none; }
+    #picks > .h2 { grid-column: 1 / -1; }
+  }
+  .mhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .mteam.right { text-align: right; } .mvs { text-align: center; font-size: 13px; }
+  .mtable td, .mtable th { text-align: left; } .mtable td:last-child, .mtable th:last-child { text-align: right; }
+  .mtable .mid { text-align: center !important; color: var(--muted); font-size: 12px; }
+  @media (min-width: 900px) { #matchup { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; align-items: start; } }
+  .teamnote { font-size: 13px; margin: 4px 0 2px; }
+  .tabs { display: flex; gap: 6px; margin-top: 10px; }
+  .tab { flex: 1; padding: 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--card);
+         color: var(--muted); font-size: 14px; font-weight: 600; }
+  .tab.on { color: var(--accent); border-color: var(--accent); }
+  .h2 { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin: 0 0 6px; }
+  .small table { font-size: 13px; } .small th, .small td { padding: 6px 3px; }
+  tr.click { cursor: pointer; }
+  .good { color: var(--over); } .bad { color: var(--under); }
+  .link { color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+  details summary { color: var(--accent); cursor: pointer; margin-top: 8px; }
+
+  /* ---------- wider screens (laptop / desktop) ---------- */
+  @media (min-width: 900px) {
+    header { padding: 16px 32px 10px; }
+    header .tabs { max-width: 420px; }
+    main { max-width: 1500px; padding: 16px 32px 60px; }
+    #search { max-width: 520px; }
+    #results { max-width: 520px; }
+    #roster { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
+    #player, #team, #teams { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; align-items: start; }
+    #player.hidden, #team.hidden, #teams.hidden { display: none; }
+    #player > :not(.card), #team > :not(.card), #teams > :not(.card) { grid-column: 1 / -1; }
+    #teams > .card:first-child { grid-column: 1 / -1; max-width: 420px; }
+    #teams > .card:last-child { grid-column: 1 / -1; }
+    .bars { height: 160px; }
+    .back { justify-self: start; }
+    .big { font-size: 26px; }
+  }
+  @media (min-width: 1300px) {
+    #team { grid-template-columns: 1fr 1fr 1fr; }
+  }
+
+  /* ---------- NBA / NFL switch ---------- */
+  .sport { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; margin-bottom: 8px; }
+  .sport .sp { padding: 5px 16px; font-size: 13px; font-weight: 700; color: var(--muted); text-decoration: none; background: var(--card); }
+  .sport .sp.on { background: var(--accent); color: #111; }
+
+  /* ---------- polish (shared by NBA + NFL pages) ---------- */
+  :root { --card: #171a21; --card2: #1f232c; --line: #272c37; }
+  body { -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+  header { background: rgba(15, 17, 21, .94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); padding-bottom: 10px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .topbar h1 { margin: 0; font-size: 19px; letter-spacing: -.01em; }
+  .sport { margin: 0; flex: none; }
+  #updated { margin-top: 2px; }
+  .tabs { margin-top: 8px; }
+  .tab { white-space: nowrap; font-size: 13px; padding: 9px 6px; transition: background .15s, color .15s, border-color .15s; }
+  .tab.on { background: rgba(245, 165, 36, .10); }
+  .card { border-radius: 16px; padding: 14px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .03), 0 8px 20px rgba(0, 0, 0, .22); }
+  .h2 { font-size: 12px; font-weight: 700; letter-spacing: .06em; color: #a3abbd; margin-bottom: 8px; }
+  th, td { vertical-align: middle; }
+  td + td, th + th { white-space: nowrap; }
+  tr.click:hover td, .list button:hover { background: rgba(255, 255, 255, .03); }
+  .chip { transition: background .15s, color .15s, border-color .15s; cursor: pointer; }
+  .chip.on { background: rgba(245, 165, 36, .10); }
+  .tag { background: var(--card2); border: 1px solid var(--line); }
+  .bar { border-radius: 4px 4px 0 0; }
+  .big { letter-spacing: -.01em; }
+  .back { margin: 6px 0; }
+  details summary { font-weight: 600; padding: 4px 0; }
+  /* three-column "team | label | team" tables: equal side columns, label centred */
+  .mtable { table-layout: fixed; }
+  .mtable td:first-child, .mtable th:first-child { width: 30%; text-align: left; }
+  .mtable td:last-child, .mtable th:last-child { width: 30%; text-align: right; }
+  .mtable .mid, .mtable th.mid { width: 40%; text-align: center !important; white-space: normal; }
+  .mtable th { white-space: normal; line-height: 1.25; }
+  .mtable th[colspan] { text-align: center !important; padding-top: 12px; }
+  .mhead .mvs { flex: 1; }
+  @media (max-width: 420px) {
+    main { padding: 10px 12px 60px; }
+    header { padding: 12px 12px 8px; }
+    .card { padding: 12px; }
+    .small table { font-size: 12.5px; }
+  }
+  /* wide screens: cards flow into balanced columns instead of rigid rows */
+  @media (min-width: 900px) {
+    #player, #team, #matchup { display: block; columns: 2; column-gap: 16px; }
+    #player.hidden, #team.hidden { display: none; }
+    #player > *, #team > *, #matchup > * { break-inside: avoid; }
+    #player > .card, #team > .card, #matchup > .card { display: block; width: 100%; margin: 0 0 16px; }
+    #player > :not(.card), #team > :not(.card) { column-span: all; }
+    .topbar { justify-content: flex-start; gap: 18px; }
+  }
+  @media (min-width: 1300px) { #team { columns: 3; } }
+  /* add-entry form on phones: date on its own line, then Power/Flex + stake */
+  @media (max-width: 600px) {
+    #addcard .row { flex-wrap: wrap; }
+    #addcard #pdate { flex: 1 1 100%; }
+  }
+  /* ---------- game leaders card (shared by NBA + NFL pages) ---------- */
+  .leaders .ctrl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+  .leaders .ctrl select { flex: 1 1 170px; width: auto; padding: 8px 10px; font-size: 15px; }
+  .leaders .ctrl .chips { flex: none; padding: 0; gap: 6px; }
+  .leaders .ctrl .chip { padding: 7px 11px; font-size: 13px; }
+  .ldr { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: center;
+         width: 100%; text-align: left; padding: 9px 4px; background: none; border: 0;
+         border-bottom: 1px solid var(--line); color: var(--text); font-size: 14px; cursor: pointer; }
+  .ldr:last-child { border-bottom: 0; }
+  .ldr:hover { background: rgba(255, 255, 255, .03); }
+  .ldr-rk { color: var(--muted); font-weight: 700; text-align: center; }
+  .ldr-rk.top { color: var(--accent); }
+  .ldr-main { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .ldr-main .pline { flex: none; }
+  .ldr-sub { font-size: 12px; }
+  .ldr-num { text-align: right; display: flex; flex-direction: column; gap: 2px; }
+  .ldr-num b { font-size: 16px; }
+  .ldr-num .muted { font-size: 11.5px; white-space: nowrap; }
+  /* ---------- picks safeguards (shared by NBA + NFL pages) ---------- */
+  .warnbar { background: #3a2f12; border: 1px solid #6b5418; color: #ffd98a; border-radius: 12px; padding: 10px 12px; margin: 8px 0; font-size: 14px; }
+  .warnbar .chip { margin-left: 6px; padding: 5px 10px; font-size: 13px; }
+  .kv { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .kv span { color: var(--muted); } .kv b { text-align: right; font-weight: 600; }
+  textarea { width: 100%; margin-top: 8px; padding: 10px; border-radius: 10px; border: 1px solid var(--line);
+             background: var(--bg); color: var(--text); font: 13px/1.3 ui-monospace, Menlo, monospace; }
+  #toast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 140%); z-index: 50; display: flex; gap: 14px;
+           align-items: center; background: #252a35; border: 1px solid #3a4150; color: var(--text); padding: 12px 14px;
+           border-radius: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); transition: transform .2s; max-width: calc(100vw - 24px); font-size: 14px; }
+  #toast.show { transform: translate(-50%, 0); }
+  #toast button { background: none; border: 0; color: var(--accent); font-weight: 700; font-size: 15px; padding: 4px; cursor: pointer; }
+  /* ---------- projections + report card in My picks (shared by NBA + NFL pages) ---------- */
+  #projcard .ctrl { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 4px; }
+  #projcard .ctrl select { flex: 1 1 150px; width: auto; padding: 8px 10px; font-size: 15px; }
+  #projcard .ctrl .chips { padding: 0; flex: none; gap: 6px; }
+  #projcard .ctrl .chip { padding: 7px 11px; font-size: 13px; }
+  .prow { border-bottom: 1px solid var(--line); padding: 10px 0; }
+  .prow:last-child { border-bottom: 0; }
+  .prow-top { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .prow-top .pline, .brow .pline { flex: none; }
+  .pname { background: none; border: 0; color: var(--text); padding: 0; text-align: left; font-size: 15px; cursor: pointer; min-width: 0; max-width: 100%; }
+  .psub { font-size: 12px; }
+  .prow-nums { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+  .prow-nums > div { background: var(--card2); border-radius: 10px; padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .prow-nums span { font-size: 11px; color: var(--muted); }
+  .prow-nums b { font-size: 15px; white-space: nowrap; }
+  .pl-in { padding: 2px 4px; font-size: 15px; font-weight: 700; border-radius: 6px; background: var(--bg); width: 100%; }
+  .prow-act { display: flex; gap: 8px; margin-top: 8px; }
+  .prow-act .chip { padding: 6px 10px; font-size: 13px; }
+  .why { margin-top: 8px; background: var(--card2); border-radius: 10px; padding: 8px 10px; }
+  .why table { font-size: 13px; } .why td { padding: 4px 3px; white-space: normal; }
+  .conf-Low { color: var(--muted); }
+  .brow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .legrow.flash { background: rgba(245, 165, 36, .14); border-radius: 10px; }
+  #reportcard td, #reportcard th { white-space: normal; }
+  #reportcard table { margin-bottom: 4px; }
+  @media (min-width: 900px) {
+    .pjgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; align-items: start; }
+    .pjgrid .prow:last-child { border-bottom: 1px solid var(--line); }
+  }
+  @media (max-width: 480px) {
+    .brow { grid-template-columns: minmax(0, 1fr) auto auto; } .brow .muted { display: none; }
+    .prow-nums { gap: 4px; } .prow-nums > div { padding: 5px 6px; } .prow-nums b { font-size: 14px; }
+  }
+  /* iPhone zooms into any box under 16px: keep typing boxes at 16px on touch screens */
+  @media (pointer: coarse) { input, select, textarea { font-size: 16px !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="topbar"><h1>NBA Props Lab</h1><div class="sport"><a class="sp on" href="index.html#nba">NBA</a><a class="sp" href="nfl.html">NFL</a></div></div>
+  <div class="muted" id="updated">Loading…</div>
+  <div class="tabs">
+    <button class="tab on" data-v="home">Games &amp; players</button>
+    <button class="tab" data-v="teams">Teams</button>
+    <button class="tab" data-v="picks">My picks</button>
+  </div>
+</header>
+<main>
+  <div id="pickwarn"></div>
+  <input id="search" type="search" placeholder="Search a player or college…" autocomplete="off">
+  <div id="results" class="list"></div>
+
+  <div id="home">
+    <div class="muted" style="margin-top:12px">Today's games</div>
+    <div class="chips" id="games"></div>
+    <div id="matchup"></div>
+    <div id="roster" class="list"></div>
+  </div>
+
+  <div id="player" class="hidden"></div>
+  <div id="teams" class="hidden"></div>
+  <div id="team" class="hidden"></div>
+  <div id="picks" class="hidden"></div>
+</main>
+
+<script src="proj.js?v=20261204h"></script>
+<script>
+const STATS = {
+  pts: "Points", reb: "Rebounds", ast: "Assists", fg3m: "3PM",
+  pra: "Pts+Reb+Ast", pr: "Pts+Reb", pa: "Pts+Ast", ra: "Reb+Ast",
+  stl: "Steals", blk: "Blocks", sb: "Stl+Blk", tov: "Turnovers", min: "Minutes",
+};
+const DVP_KEY = { pts: "pts", reb: "reb", ast: "ast", fg3m: "fg3m", pra: "pra" };
+let D, C, current = { pid: null, stat: "pts", line: null, mate: "" };
+
+const $ = (id) => document.getElementById(id);
+const fmt = (x) => (Math.round(x * 10) / 10).toFixed(1);
+
+function row(arr) {               // turn a compact log array into an object
+  const o = {}; C.forEach((k, i) => (o[k] = arr[i])); return o;
+}
+function value(g, stat) {
+  switch (stat) {
+    case "pra": return g.pts + g.reb + g.ast;
+    case "pr": return g.pts + g.reb;
+    case "pa": return g.pts + g.ast;
+    case "ra": return g.reb + g.ast;
+    case "sb": return g.stl + g.blk;
+    default: return g[stat];
+  }
+}
+function opponentToday(team) {
+  for (const g of D.games) {
+    if (g.home === team) return { opp: g.away, home: true, status: g.status };
+    if (g.away === team) return { opp: g.home, home: false, status: g.status };
+  }
+  return null;
+}
+const COLLEGE_ABBR = {
+  "North Carolina": "UNC", "Southern California": "USC", "Louisiana State": "LSU",
+  "Central Florida": "UCF", "Southern Methodist": "SMU", "Virginia Commonwealth": "VCU",
+  "California-Santa Barbara": "UCSB", "California-Los Angeles": "UCLA", "UCLA": "UCLA",
+  "Illinois-Urbana-Champaign": "Illinois", "Arkansas-Little Rock": "UALR", "Western Kentucky": "WKU",
+  "New Mexico State": "NMSU", "San Diego State": "SDSU", "Boston College": "BC",
+  "Brigham Young": "BYU", "Texas Christian": "TCU", "Nevada-Las Vegas": "UNLV",
+  "Virginia Tech": "Va. Tech", "Georgia Tech": "Ga. Tech", "Louisiana Tech": "La. Tech",
+  "South Carolina": "S. Carolina", "St. Joseph's (PA)": "St. Joe's", "Loyola-Maryland": "Loyola MD",
+  "NBA G League Ignite": "G League Ignite", "Florida State": "FSU", "Ohio State": "OSU",
+  "Michigan State": "MSU", "Arizona State": "ASU", "Kansas State": "K-State", "Iowa State": "ISU",
+  "Wake Forest": "Wake", "Notre Dame": "ND", "Connecticut": "UConn", "Massachusetts": "UMass",
+};
+// Full college name, or a shorter form on narrow (phone) screens
+function collegeLabel(college) {
+  if (!college || college === "None") return "";
+  const narrow = window.innerWidth < 600;
+  if (!narrow || college.length <= 12) return college;
+  if (COLLEGE_ABBR[college]) return COLLEGE_ABBR[college];
+  return college.replace(/ \((.*?)\)$/, "").replace(/ State$/, " St.");
+}
+function starterBadge(p) {
+  if (!p.start) return "";
+  return `<span class="badge starter" title="${p.start.s} starter">${p.start.s === "Confirmed" ? "Starter ✓" : "Starter?"}</span>`;
+}
+function lineupText(team) {
+  const s = D.lineups?.[team];
+  return s ? `<span class="muted">· ${s} lineup</span>` : "";
+}
+function playerLine(p) {
+  const col = collegeLabel(p.bio?.college);
+  return `<span class="pline"><span class="nm">${p.n} - ${p.pos || "?"}</span>${starterBadge(p)}${badge(p.inj)}` +
+         (col ? `<span class="col muted">&nbsp;· ${col}</span>` : "") + `</span>`;
+}
+function lastName(n) {
+  const parts = n.split(" ").filter((w) => !/^(Jr\.?|Sr\.?|II|III|IV|V)$/.test(w));
+  return parts[parts.length - 1] || n;
+}
+function badge(inj) {
+  return inj ? `<span class="badge s-${inj.s}">${inj.s}</span>` : "";
+}
+function restText(team) {
+  const r = D.rest?.[team];
+  if (!r) return "";
+  return r.b2b ? `<span class="badge b2b">Back-to-back</span>` : `<span class="muted">${r.days} days rest</span>`;
+}
+function teamInjuries(team) {
+  return D.injuries?.by_team?.[team] || [];
+}
+function addRestDays(logs) {
+  logs.forEach((g, i) => {
+    g.rest = i === 0 ? 9 : Math.round((new Date(g.d) - new Date(logs[i - 1].d)) / 864e5);
+  });
+  return logs;
+}
+
+/* ---------- navigation ---------- */
+let lastView = "home";
+function show(view) {
+  ["home", "player", "teams", "team", "picks"].forEach((v) => $(v).classList.toggle("hidden", v !== view));
+  const tab = view === "player" ? null : (view === "team" ? "teams" : view);
+  if (tab) document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("on", t.dataset.v === tab));
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll(".tab").forEach((t) => t.onclick = () => {
+  if (t.dataset.v === "teams") renderTeams();
+  if (t.dataset.v === "picks") renderPicks();
+  show(t.dataset.v);
+});
+// Any element with data-team opens that team's page
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-team]");
+  if (el && D.tm?.teams?.[el.dataset.team]) openTeam(el.dataset.team);
+});
+
+/* ---------- home screen ---------- */
+function renderGames() {
+  const box = $("games");
+  if (!D.games.length) { box.innerHTML = '<span class="muted">No games found for today.</span>'; return; }
+  box.innerHTML = D.games.map((g, i) =>
+    `<button class="chip" data-i="${i}">${g.away}${D.rest?.[g.away]?.b2b ? "*" : ""} @ ${g.home}${D.rest?.[g.home]?.b2b ? "*" : ""}</button>`).join("");
+  box.insertAdjacentHTML("afterend", '<div class="muted" id="b2bnote">* = playing a back-to-back tonight</div>');
+  box.querySelectorAll(".chip").forEach((b) => b.onclick = () => {
+    box.querySelectorAll(".chip").forEach((x) => x.classList.remove("on"));
+    b.classList.add("on");
+    const g = D.games[b.dataset.i];
+    renderMatchup(g);
+    renderRoster([g.away, g.home]);
+  });
+}
+function teamPlayers(team) {
+  return Object.entries(D.players)
+    .filter(([, p]) => p.t === team)
+    .map(([pid, p]) => {
+      const recent = p.logs.slice(-10).map(row);
+      const mins = recent.reduce((s, g) => s + g.min, 0) / Math.max(recent.length, 1);
+      return { pid, p, mins };
+    })
+    .filter((x) => x.mins >= 8 || x.p.start)
+    .sort((a, b) => (b.p.start ? 1 : 0) - (a.p.start ? 1 : 0) || b.mins - a.mins);
+}
+function renderRoster(teams) {
+  $("roster").innerHTML = teams.map((t) => `<div>` +
+    `<div style="margin-top:14px"><b>${t}</b> <span class="muted">${D.teams[t]?.name || ""}</span> ${restText(t)} ${lineupText(t)}</div>` +
+    (teamInjuries(t).length ? `<div class="teamnote">${teamInjuries(t).map((x) =>
+        `${x.n}${badge(x)}`).join(" · ")}</div>` : `<div class="teamnote muted">No one on the injury report</div>`) +
+    teamPlayers(t).map(({ pid, p, mins }) =>
+      `<button data-pid="${pid}" title="${p.bio?.college || ""}">${playerLine(p)}
+       <span class="muted">${fmt(mins)} min</span></button>`).join("") + `</div>`
+  ).join("");
+  $("roster").querySelectorAll("button").forEach((b) => b.onclick = () => openPlayer(b.dataset.pid));
+}
+
+/* ---------- search ---------- */
+$("search").oninput = (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  if (q.length < 2) { $("results").innerHTML = ""; return; }
+  const hits = Object.entries(D.players).filter(([, p]) =>
+    p.n.toLowerCase().includes(q) || (p.bio?.college || "").toLowerCase().includes(q)).slice(0, 25);
+  $("results").innerHTML = hits.map(([pid, p]) =>
+    `<button data-pid="${pid}">${playerLine(p)}<span class="muted">${p.t}</span></button>`).join("");
+  $("results").querySelectorAll("button").forEach((b) => b.onclick = () => {
+    $("results").innerHTML = ""; $("search").value = ""; openPlayer(b.dataset.pid);
+  });
+};
+
+/* ---------- player screen ---------- */
+function openPlayer(pid) {
+  const p = D.players[pid];
+  const logs = p.logs.map(row);
+  const avg = logs.reduce((s, g) => s + value(g, current.stat), 0) / Math.max(logs.length, 1);
+  current = { pid, stat: current.stat, line: Math.floor(avg) + 0.5, mate: "" };
+  lastView = ["team", "teams"].includes(currentView()) ? currentView() : "home";
+  renderPlayer();
+  show("player");
+}
+function split(label, games, stat, line) {
+  if (!games.length) return `<tr><td>${label}</td><td class="muted" colspan="3">no games</td></tr>`;
+  const vals = games.map((g) => value(g, stat));
+  const hits = vals.filter((v) => v > line).length;
+  const pushes = vals.filter((v) => v === line).length;
+  const decided = vals.length - pushes;
+  const pct = decided ? Math.round((100 * hits) / decided) : 0;
+  const cls = pct >= 60 ? "over" : pct <= 40 ? "under" : "";
+  return `<tr><td>${label}</td><td>${fmt(vals.reduce((a, b) => a + b, 0) / vals.length)}</td>
+          <td>${hits}/${decided}${pushes ? ` <span class="muted">+${pushes}P</span>` : ""}</td><td class="${cls}">${pct}%</td></tr>`;
+}
+function renderPlayer() {
+  const { pid, stat, line, mate } = current;
+  const p = D.players[pid];
+  const logs = addRestDays(p.logs.map(row));
+  const team = p.t;
+  const today = opponentToday(team);
+  const opp = today?.opp;
+  const oppTeam = opp ? D.teams[opp] : null;
+  const prev = p.prev.map(row);
+
+  // Teammates who played for this team this season
+  const mates = Object.entries(D.players)
+    .filter(([id, q]) => id !== pid && q.logs.some((l) => row(l).t === team))
+    .map(([id, q]) => ({ id, n: q.n, gp: q.logs.filter((l) => row(l).t === team).length }))
+    .sort((a, b) => b.gp - a.gp);
+
+  // Teammates ruled Out/Doubtful tonight who have played for this team this season
+  const outs = teamInjuries(team)
+    .filter((x) => x.pid && x.pid !== pid && ["Out", "Doubtful"].includes(x.s) && !/^G League/.test(x.r || "")
+      && mates.some((m) => m.id === x.pid));
+  let outsRow = "";
+  if (outs.length) {
+    const outGames = new Set();
+    outs.forEach((x) => D.players[x.pid].logs.map(row).filter((g) => g.t === team).forEach((g) => outGames.add(g.gid)));
+    const without = logs.filter((g) => g.t === team && !outGames.has(g.gid));
+    outsRow = split(`Without tonight's outs (${outs.map((x) => lastName(x.n)).join(", ")})`, without, stat, line);
+  }
+  let withoutRows = "";
+  if (mate) {
+    const mateGames = new Set(D.players[mate].logs.map(row).filter((g) => g.t === team).map((g) => g.gid));
+    const without = logs.filter((g) => g.t === team && !mateGames.has(g.gid));
+    const withMate = logs.filter((g) => g.t === team && mateGames.has(g.gid));
+    withoutRows = split(`Without ${lastName(D.players[mate].n)}`, without, stat, line) +
+                  split(`With ${lastName(D.players[mate].n)}`, withMate, stat, line);
+  }
+
+  // Matchup tags
+  const tags = [];
+  if (p.inj) tags.push(`Injury report: ${p.inj.s}${p.inj.r ? " – " + p.inj.r : ""}`);
+  if (p.start) tags.push(`Starting tonight at ${p.start.pos} (${p.start.s === "Confirmed" ? "confirmed" : "expected"})`);
+  else if (D.lineups?.[team]) tags.push(`Not in tonight's ${D.lineups[team].toLowerCase()} starting five`);
+  if (today) tags.push(`Tonight: ${today.home ? "vs" : "@"} <span class="link" data-team="${opp}">${opp}</span> · ${today.status}`);
+  if (today) {
+    const mine = D.rest?.[team], theirs = D.rest?.[opp];
+    if (mine) tags.push(mine.b2b ? `${team} on a BACK-TO-BACK` : `${team}: ${mine.days} days rest`);
+    if (theirs) tags.push(theirs.b2b ? `${opp} on a BACK-TO-BACK` : `${opp}: ${theirs.days} days rest`);
+  }
+  if (oppTeam) {
+    tags.push(`${opp} pace rank ${oppTeam.pace_rank}/30`);
+    tags.push(`${opp} defense rank ${oppTeam.drtg_rank}/30 (1 = worst D)`);
+    const dv = D.dvp[opp]?.[p.grp]?.[DVP_KEY[stat]];
+    if (dv) tags.push(`${opp} vs ${p.grp}s in ${STATS[stat]}: allows ${dv.avg}/g, rank ${dv.rank}/30 (1 = most allowed)`);
+  }
+  if (p.usg) tags.push(`Usage ${p.usg}%`);
+  if (p.ts) tags.push(`True shooting ${p.ts}%`);
+
+  // Bar chart of the last 15 games
+  const last = logs.slice(-15);
+  const maxV = Math.max(line * 1.4, ...last.map((g) => value(g, stat)), 1);
+  const bars = last.map((g) => {
+    const v = value(g, stat);
+    return `<div class="bar" style="height:${(100 * v) / maxV}%;background:var(--${v > line ? "over" : "under"})" title="${g.d}: ${v}"></div>`;
+  }).join("");
+  const labels = last.map((g) => `<span>${value(g, stat)}</span>`).join("");
+
+  const vsOpp = opp ? [...prev, ...logs].filter((g) => g.opp === opp) : [];
+
+  $("player").innerHTML = `
+    <button class="back" id="back">‹ Back</button>
+    <div class="big">${p.n}${badge(p.inj)}</div>
+    <div class="muted"><span class="link" data-team="${team}">${team}</span> · ${p.pos}${p.bio?.ht ? " · " + p.bio.ht : ""} · ${logs.length} games this season</div>
+    <div class="muted">College: ${p.bio?.college || "—"}${p.bio?.country && p.bio.country !== "USA" ? " · " + p.bio.country : ""} · Draft: ${p.bio?.draft || "—"}</div>
+    <div class="tags">${tags.map((t) => `<span class="tag">${t}</span>`).join("")}</div>
+
+    <div class="card">
+      <div class="row">
+        <select id="stat">${Object.entries(STATS).map(([k, v]) =>
+          `<option value="${k}" ${k === stat ? "selected" : ""}>${v}</option>`).join("")}</select>
+        <input id="line" type="number" step="0.5" inputmode="decimal" value="${line}">
+      </div>
+      <div class="bars">${bars}<div class="lineMark" style="bottom:${(100 * line) / maxV}%"></div></div>
+      <div class="barlabels">${labels}</div>
+      <div class="muted" style="margin-top:4px">Last ${last.length} games · dashed line = ${line}</div>
+    </div>
+
+    <div class="card">
+      <table>
+        <tr><th>Split</th><th>Avg</th><th>Over</th><th>Hit %</th></tr>
+        ${split("Last 5", logs.slice(-5), stat, line)}
+        ${split("Last 10", logs.slice(-10), stat, line)}
+        ${split("Last 20", logs.slice(-20), stat, line)}
+        ${split("Season", logs, stat, line)}
+        ${split("Home", logs.filter((g) => g.h), stat, line)}
+        ${split("Away", logs.filter((g) => !g.h), stat, line)}
+        ${split("Back-to-back", logs.filter((g) => g.rest === 1), stat, line)}
+        ${split("2+ days rest", logs.filter((g) => g.rest >= 2), stat, line)}
+        ${opp ? split(`vs ${opp} (2 seasons)`, vsOpp, stat, line) : ""}
+        ${outsRow}
+        ${withoutRows}
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="muted" style="margin-bottom:6px">With / without a teammate</div>
+      <select id="mate"><option value="">Pick a teammate…</option>
+        ${mates.map((m) => `<option value="${m.id}" ${m.id === mate ? "selected" : ""}>${m.n} (${m.gp} gp)</option>`).join("")}
+      </select>
+      <div class="muted" style="margin-top:6px">"Without" counts this team's games the teammate didn't play, including before a trade or signing.</div>
+    </div>
+
+    <div class="card">
+      <table>
+        <tr><th>Date</th><th>Opp</th><th>Min</th><th>${STATS[stat]}</th></tr>
+        ${logs.slice(-20).reverse().map((g) => {
+          const v = value(g, stat);
+          return `<tr><td>${g.d.slice(5)}${g.rest === 1 ? " <span class='muted'>B2B</span>" : ""}</td>
+                  <td>${g.h ? "vs" : "@"} ${g.opp}</td><td>${fmt(g.min)}</td>
+                  <td class="${v > line ? "over" : "under"}">${v}</td></tr>`;
+        }).join("")}
+      </table>
+    </div>`;
+
+  $("back").onclick = () => show(lastView);
+  $("stat").onchange = (e) => {
+    current.stat = e.target.value;
+    const all = logs.map((g) => value(g, current.stat));
+    current.line = Math.floor(all.reduce((a, b) => a + b, 0) / Math.max(all.length, 1)) + 0.5;
+    renderPlayer();
+  };
+  $("line").onchange = (e) => { current.line = parseFloat(e.target.value) || 0; renderPlayer(); };
+  $("mate").onchange = (e) => { current.mate = e.target.value; renderPlayer(); };
+}
+
+/* ---------- teams ---------- */
+function currentView() {
+  return ["home", "player", "teams", "team", "picks"].find((v) => !$(v).classList.contains("hidden")) || "home";
+}
+const TEAM_SORTS = { POWER: "Power ranking", NET_RATING: "Net rating", OFF_RATING: "Offensive rating", DEF_RATING: "Defensive rating",
+  PACE: "Pace", PTS: "Points scored", OPP_PTS: "Points allowed", FG3M: "3PT made", OPP_FG3M: "Opp 3PT made",
+  REB: "Rebounds", OPP_REB: "Opp rebounds", AST: "Assists", OPP_AST: "Opp assists" };
+let teamSort = "POWER";
+function sv(t, key) { return key === "POWER" ? t.power : t.stats?.[key]; }       // [value, rank]
+function statFormat(key) {
+  if (key === "POWER") return "1";
+  return Object.values(D.tm.groups).flat().find((x) => x[0] === key)?.[2] || "n";
+}
+function statText(v, fmtType) {
+  if (v === undefined || v === null) return "—";
+  if (fmtType === "p") return (v <= 1.5 ? v * 100 : v).toFixed(1) + "%";
+  return Math.abs(v) < 10 && !Number.isInteger(v) && fmtType !== "1" ? v.toFixed(2) : fmt(v);
+}
+function rankCls(r) { return r <= 10 ? "good" : r >= 21 ? "bad" : ""; }
+function wl(s) { return s && s.gp ? `${s.w}-${s.l}` : "—"; }
+
+function renderTeams() {
+  const list = Object.entries(D.tm.teams);
+  const has = list.some(([, t]) => sv(t, teamSort));
+  list.sort((a, b) => has ? (sv(a[1], teamSort)?.[1] ?? 99) - (sv(b[1], teamSort)?.[1] ?? 99) : a[0].localeCompare(b[0]));
+  const f = statFormat(teamSort);
+  $("teams").innerHTML = `
+    <div class="card">
+      <div class="h2">Sort teams by (rank 1 = best)</div>
+      <select id="tsort">${Object.entries(TEAM_SORTS).map(([k, v]) =>
+        `<option value="${k}" ${k === teamSort ? "selected" : ""}>${v}</option>`).join("")}</select>
+    </div>
+    <div class="card small"><table>
+      <tr><th>#</th><th>Team</th><th>W-L</th><th>${TEAM_SORTS[teamSort]}</th><th>Net</th><th>Pace</th></tr>
+      ${list.map(([abbr, t]) => {
+        const s = sv(t, teamSort), net = sv(t, "NET_RATING"), pace = sv(t, "PACE");
+        return `<tr class="click" data-team="${abbr}"><td>${s ? s[1] : "—"}</td><td><b>${abbr}</b></td>
+          <td>${t.w}-${t.l}</td><td>${s ? statText(s[0], f) : "—"}</td>
+          <td>${net ? (net[0] > 0 ? "+" : "") + fmt(net[0]) : "—"}</td><td>${pace ? fmt(pace[0]) : "—"}</td></tr>`;
+      }).join("")}
+    </table></div>`;
+  $("tsort").onchange = (e) => { teamSort = e.target.value; renderTeams(); };
+}
+
+function openTeam(abbr) {
+  const t = D.tm.teams[abbr];
+  const todayIso = new Date().toLocaleDateString("en-CA");
+  const sched = t.schedule || [];
+  const upcoming = sched.filter((g) => !g.res && g.d >= todayIso);
+  const results = sched.filter((g) => g.res).reverse();
+  const next = upcoming[0];
+  const sp = t.splits || {};
+  const flags = (g) => [g.b2b ? '<span class="badge b2b">B2B</span>' : "",
+    g["3in4"] ? '<span class="badge b2b">3 in 4</span>' : "",
+    g.cup ? '<span class="badge s-Probable">Cup</span>' : ""].join("");
+  const restLabel = (g) => g.rest === null || g.rest === undefined ? "" : `${g.rest} days rest`;
+
+  const injuries = teamInjuries(abbr);
+  const roster = Object.entries(D.players).filter(([, p]) => p.t === abbr).map(([pid, p]) => {
+    const g = p.logs.map(row).filter((x) => x.t === abbr);
+    const avg = (k) => g.reduce((s, x) => s + x[k], 0) / Math.max(g.length, 1);
+    return { pid, p, gp: g.length, min: avg("min"), pts: avg("pts"), reb: avg("reb"), ast: avg("ast"), fg3m: avg("fg3m") };
+  }).sort((a, b) => b.min - a.min);
+
+  const splitRows = ["Season", "Home", "Away", "Last 10", "Last 5"];
+  const groupCard = (name, title) => {
+    const stats = (D.tm.groups[name] || []).filter(([c]) => sv(t, c));
+    if (!stats.length) return "";
+    return `<div class="card small"><div class="h2">${title}</div><table>
+      <tr><th>Stat</th><th>Per game</th><th>Rank</th></tr>
+      ${stats.map(([c, label, f]) => { const [v, r] = sv(t, c);
+        return `<tr><td>${label}</td><td>${statText(v, f)}</td><td class="${rankCls(r)}">${r}</td></tr>`; }).join("")}
+    </table></div>`;
+  };
+  const schedRow = (g) => `<tr><td>${g.d.slice(5)}</td><td>${g.h ? "vs" : "@"} <span class="link" data-team="${g.opp}">${g.opp}</span></td>
+     <td>${g.res ? `<span class="${g.res === "W" ? "over" : "under"}">${g.res}</span> ${g.score}` : g.text}</td>
+     <td>${flags(g)} <span class="muted">${g.res ? "" : restLabel(g)}</span></td></tr>`;
+
+  $("team").innerHTML = `
+    <button class="back" id="tback">‹ All teams</button>
+    <div class="big">${t.name} <span class="muted">${abbr}</span></div>
+    <div class="muted">${t.power ? `Power rank #${t.power[1]} · ` : ""}${t.w}-${t.l} · Home ${wl(sp.Home)} · Away ${wl(sp.Away)} · Last 10 ${wl(sp["Last 10"])}</div>
+    ${next ? `<div class="tags"><span class="tag">Next: ${next.d.slice(5)} ${next.h ? "vs" : "@"} <span class="link" data-team="${next.opp}">${next.opp}</span> · ${next.text}</span>
+      ${next.b2b ? '<span class="tag">BACK-TO-BACK</span>' : ""}${next["3in4"] ? '<span class="tag">3rd game in 4 nights</span>' : ""}
+      ${restLabel(next) ? `<span class="tag">${restLabel(next)}</span>` : ""}</div>` : ""}
+    <div class="teamnote">${injuries.length ? injuries.map((x) => `${x.n}${badge(x)}`).join(" · ") : '<span class="muted">No one on the injury report</span>'}</div>
+
+    <div class="card small"><div class="h2">Home / away / recent form</div><table>
+      <tr><th>Split</th><th>W-L</th><th>Pts</th><th>Opp</th><th>Pace</th><th>ORtg</th><th>DRtg</th></tr>
+      ${splitRows.map((k) => { const s = sp[k]; if (!s || !s.gp) return "";
+        return `<tr><td>${k}</td><td>${s.w}-${s.l}</td><td>${fmt(s.pts)}</td><td>${fmt(s.opp)}</td><td>${fmt(s.pace)}</td><td>${fmt(s.ortg)}</td><td>${fmt(s.drtg)}</td></tr>`; }).join("")}
+    </table>
+    <table style="margin-top:10px">
+      <tr><th>Split</th><th>3PM</th><th>Opp 3PM</th><th>Reb</th><th>Opp Reb</th><th>Ast</th><th>TO</th></tr>
+      ${splitRows.map((k) => { const s = sp[k]; if (!s || !s.gp) return "";
+        return `<tr><td>${k}</td><td>${fmt(s.fg3m)}</td><td>${fmt(s.opp_fg3m)}</td><td>${fmt(s.reb)}</td><td>${fmt(s.opp_reb)}</td><td>${fmt(s.ast)}</td><td>${fmt(s.tov)}</td></tr>`; }).join("")}
+    </table>
+    <div class="muted" style="margin-top:6px">Pace and ratings in this table are estimated from box scores.</div></div>
+
+    ${groupCard("Offense", "Offense (rank 1 = best of 30)")}
+    ${groupCard("Defense", "Defense (rank 1 = best of 30)")}
+    ${groupCard("Overall", "Overall")}
+
+    <div class="card small"><div class="h2">Upcoming schedule</div><table>
+      ${upcoming.slice(0, 10).map(schedRow).join("") || '<tr><td class="muted">No upcoming games found</td></tr>'}
+    </table>
+    ${upcoming.length > 10 ? `<details><summary>Rest of the season (${upcoming.length - 10} games)</summary><table>${upcoming.slice(10).map(schedRow).join("")}</table></details>` : ""}
+    </div>
+
+    <div class="card small"><div class="h2">Results</div><table>
+      ${results.slice(0, 10).map(schedRow).join("") || '<tr><td class="muted">No results yet</td></tr>'}
+    </table>
+    ${results.length > 10 ? `<details><summary>All results (${results.length})</summary><table>${results.slice(10).map(schedRow).join("")}</table></details>` : ""}
+    </div>
+
+    <div class="card small"><div class="h2">Roster (season averages)</div><table>
+      <tr><th>Player</th><th>GP</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>3PM</th></tr>
+      ${roster.map((x) => `<tr class="click" data-pid="${x.pid}"><td style="max-width:0;width:55%">${playerLine(x.p)}</td><td>${x.gp}</td>
+        <td>${fmt(x.min)}</td><td>${fmt(x.pts)}</td><td>${fmt(x.reb)}</td><td>${fmt(x.ast)}</td><td>${fmt(x.fg3m)}</td></tr>`).join("")}
+    </table></div>`;
+  $("tback").onclick = () => { renderTeams(); show("teams"); };
+  $("team").querySelectorAll("tr[data-pid]").forEach((r) => r.onclick = () => openPlayer(r.dataset.pid));
+  show("team");
+}
+
+/* ---------- matchup (two teams facing each other) ---------- */
+// [stat key, label, higher is better?]
+const MATCH_ROWS = [
+  ["PTS", "Points", true], ["OPP_PTS", "Points allowed", false],
+  ["OFF_RATING", "Offensive rating", true], ["DEF_RATING", "Defensive rating", false],
+  ["NET_RATING", "Net rating", true], ["PACE", "Pace", true],
+  ["FG3M", "3PT made", true], ["FG3_PCT", "3PT%", true], ["OPP_FG3M", "Opp 3PT made", false],
+  ["OPP_FG3_PCT", "Opp 3PT%", false], ["REB", "Rebounds", true], ["OREB_PCT", "Off. rebound%", true],
+  ["DREB_PCT", "Def. rebound%", true], ["AST", "Assists", true], ["TM_TOV_PCT", "Turnover%", false],
+  ["OPP_TOV_PCT", "Forced turnover%", true], ["PTS_PAINT", "Paint points", true],
+  ["OPP_PTS_PAINT", "Opp paint points", false], ["PTS_FB", "Fast-break points", true],
+  ["FTA_RATE", "FT rate", true],
+];
+// Offense of one team against the matching defense of the other
+const VERSUS = [
+  ["OFF_RATING", "DEF_RATING", "Scoring efficiency"], ["PTS", "OPP_PTS", "Points"],
+  ["FG3M", "OPP_FG3M", "3-pointers"], ["FG3_PCT", "OPP_FG3_PCT", "3PT%"],
+  ["PTS_PAINT", "OPP_PTS_PAINT", "Paint scoring"], ["PTS_FB", "OPP_PTS_FB", "Fast breaks"],
+  ["OREB_PCT", "DREB_PCT", "Off. rebounding vs def. rebounding"],
+  ["TM_TOV_PCT", "OPP_TOV_PCT", "Ball security vs forcing turnovers"],
+];
+
+function rk(t, key) { const v = sv(t, key); return v ? v[1] : null; }
+function cell(t, key) {
+  const v = sv(t, key);
+  return v ? `${statText(v[0], statFormat(key))} <span class="muted">(${v[1]})</span>` : "—";
+}
+function h2hGames(a, b) {
+  const tA = D.tm.teams[a];
+  const cur = (tA.schedule || []).filter((g) => g.res && g.opp === b).map((g) => ({ ...g, season: "This season" }));
+  const prev = (tA.prev || []).filter((g) => g.opp === b).map((g) => ({ ...g, season: "Last season" }));
+  return [...cur.reverse(), ...prev.reverse()];
+}
+function projected(away, home) {
+  // Rough estimate: average both teams' pace; each side scores the average of its
+  // offensive rating and the opponent's defensive rating; ~1.5 pts home edge.
+  const g = (t, k) => sv(t, k)?.[0];
+  const pace = ((g(away, "PACE") ?? 99) + (g(home, "PACE") ?? 99)) / 2;
+  const aPts = (((g(away, "OFF_RATING") ?? 112) + (g(home, "DEF_RATING") ?? 112)) / 2) * pace / 100 - 0.75;
+  const hPts = (((g(home, "OFF_RATING") ?? 112) + (g(away, "DEF_RATING") ?? 112)) / 2) * pace / 100 + 0.75;
+  return { pace, aPts, hPts };
+}
+
+function renderMatchup(game) {
+  const a = game.away, h = game.home;
+  const A = D.tm?.teams?.[a], H = D.tm?.teams?.[h];
+  if (!A || !H) { $("matchup").innerHTML = ""; return; }
+  const sA = A.splits || {}, sH = H.splits || {};
+  const rest = (t) => { const r = D.rest?.[t]; return r ? (r.b2b ? '<span class="badge b2b">Back-to-back</span>' : `${r.days} days rest`) : "—"; };
+  const outs = (t) => teamInjuries(t).filter((x) => ["Out", "Doubtful"].includes(x.s) && !/^G League/.test(x.r || ""));
+  const proj = projected(A, H);
+  const h2h = h2hGames(a, h);
+
+  const sideRow = (label, av, hv) => `<tr><td>${av}</td><td class="mid">${label}</td><td>${hv}</td></tr>`;
+  const better = (key, high) => {
+    const ra = rk(A, key), rh = rk(H, key);
+    if (!ra || !rh || ra === rh) return ["", ""];
+    return ra < rh ? ["good", ""] : ["", "good"];
+  };
+
+  $("matchup").innerHTML = `
+    <div class="card">
+      <div class="mhead">
+        <div class="mteam"><div class="big link" data-team="${a}">${a}</div>
+          <div class="muted">${A.w}-${A.l} · Road ${wl(sA.Away)}</div></div>
+        <div class="mvs"><div class="muted">${game.status}</div><div>@</div></div>
+        <div class="mteam right"><div class="big link" data-team="${h}">${h}</div>
+          <div class="muted">${H.w}-${H.l} · Home ${wl(sH.Home)}</div></div>
+      </div>
+      <table class="mtable">
+        ${sideRow("Power rank", A.power ? `#${A.power[1]}` : "—", H.power ? `#${H.power[1]}` : "—")}
+        ${sideRow("Record", `${A.w}-${A.l}`, `${H.w}-${H.l}`)}
+        ${sideRow("Road / Home record", wl(sA.Away), wl(sH.Home))}
+        ${sideRow("Last 10", wl(sA["Last 10"]), wl(sH["Last 10"]))}
+        ${sideRow("Last 10 net rating", sA["Last 10"]?.gp ? fmt(sA["Last 10"].ortg - sA["Last 10"].drtg) : "—",
+                                        sH["Last 10"]?.gp ? fmt(sH["Last 10"].ortg - sH["Last 10"].drtg) : "—")}
+        ${sideRow("Rest", rest(a), rest(h))}
+        ${sideRow("Lineup", D.lineups?.[a] || "—", D.lineups?.[h] || "—")}
+      </table>
+      <div class="teamnote" style="margin-top:8px"><b>${a} out:</b> ${outs(a).map((x) => `${x.n}${badge(x)}`).join(" · ") || '<span class="muted">nobody</span>'}</div>
+      <div class="teamnote"><b>${h} out:</b> ${outs(h).map((x) => `${x.n}${badge(x)}`).join(" · ") || '<span class="muted">nobody</span>'}</div>
+    </div>
+
+    <div class="card small leaders" id="leaders"></div>
+
+    <div class="card small"><div class="h2">Projected (rough estimate, not a betting line)</div>
+      <table class="mtable">
+        ${sideRow("Points", fmt(proj.aPts), fmt(proj.hPts))}
+        ${sideRow("Game total", "", fmt(proj.aPts + proj.hPts))}
+        ${sideRow("Game pace", "", fmt(proj.pace))}
+      </table>
+      <div class="muted" style="margin-top:6px">Each team's scoring = average of its offensive rating and the other team's defensive rating, at the average of both paces, plus a small home edge. Ignores injuries.</div>
+    </div>
+
+    <div class="card small"><div class="h2">Offense vs defense (league rank, 1 = best)</div>
+      <table class="mtable">
+        <tr><th>${a} offense</th><th class="mid">vs</th><th>${h} defense</th></tr>
+        ${VERSUS.map(([o, d, label]) => sideRow(label, cell(A, o), cell(H, d))).join("")}
+        <tr><th>${a} defense</th><th class="mid">vs</th><th>${h} offense</th></tr>
+        ${VERSUS.map(([o, d, label]) => sideRow(label, cell(A, d), cell(H, o))).join("")}
+      </table>
+    </div>
+
+    <div class="card small"><div class="h2">Side by side (green = better rank)</div>
+      <table class="mtable">
+        <tr><th>${a}</th><th class="mid"></th><th>${h}</th></tr>
+        ${MATCH_ROWS.map(([k, label, high]) => { const [ca, ch] = better(k, high);
+          return `<tr><td class="${ca}">${cell(A, k)}</td><td class="mid">${label}</td><td class="${ch}">${cell(H, k)}</td></tr>`; }).join("")}
+      </table>
+    </div>
+
+    <div class="card small"><div class="h2">Home / away form</div>
+      <table class="mtable">
+        <tr><th>${a} on the road</th><th class="mid"></th><th>${h} at home</th></tr>
+        ${sideRow("Record", wl(sA.Away), wl(sH.Home))}
+        ${sideRow("Points", fmt(sA.Away?.pts ?? 0), fmt(sH.Home?.pts ?? 0))}
+        ${sideRow("Points allowed", fmt(sA.Away?.opp ?? 0), fmt(sH.Home?.opp ?? 0))}
+        ${sideRow("Pace", fmt(sA.Away?.pace ?? 0), fmt(sH.Home?.pace ?? 0))}
+        ${sideRow("Off. rating", fmt(sA.Away?.ortg ?? 0), fmt(sH.Home?.ortg ?? 0))}
+        ${sideRow("Def. rating", fmt(sA.Away?.drtg ?? 0), fmt(sH.Home?.drtg ?? 0))}
+        ${sideRow("3PM", fmt(sA.Away?.fg3m ?? 0), fmt(sH.Home?.fg3m ?? 0))}
+        ${sideRow("Rebounds", fmt(sA.Away?.reb ?? 0), fmt(sH.Home?.reb ?? 0))}
+      </table>
+    </div>
+
+    <div class="card small"><div class="h2">Head to head (this season and last)</div>
+      <table>
+        ${h2h.length ? h2h.map((g) => `<tr><td>${g.d}</td><td>${g.season}</td><td>${g.h ? `${h} @ ${a}` : `${a} @ ${h}`}</td>
+          <td class="${g.res === "W" ? "over" : "under"}">${a} ${g.res} ${g.score}</td></tr>`).join("")
+          : '<tr><td class="muted">No meetings in the last two seasons</td></tr>'}
+      </table>
+    </div>`;
+  renderLeaders(game);
+}
+
+/* ---------- game leaders: both teams in one ranked list ---------- */
+const LEADER_RANGES = [["5", "Last 5"], ["10", "Last 10"], ["season", "Season"]];
+let leaderStat = "pts", leaderRange = "10";
+function numText(v) { return Number.isInteger(v) ? String(v) : fmt(v); }
+function renderLeaders(game) {
+  const box = $("leaders");
+  if (!box) return;
+  const teams = [game.away, game.home];
+  const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+  const list = Object.entries(D.players).filter(([, p]) => teams.includes(p.t)).map(([pid, p]) => {
+    const all = p.logs.map(row);
+    const gs = leaderRange === "season" ? all : all.slice(-(+leaderRange));
+    if (!gs.length) return null;
+    if (mean(gs.map((g) => g.min)) < 8 && !p.start) return null;     // bench guys under 8 min
+    const vals = gs.map((g) => value(g, leaderStat));
+    return { pid, p, n: gs.length, avg: mean(vals), hi: Math.max(...vals), lo: Math.min(...vals) };
+  }).filter(Boolean).sort((a, b) => b.avg - a.avg || a.p.n.localeCompare(b.p.n));
+
+  box.innerHTML = `<div class="h2">Game leaders · ${game.away} @ ${game.home}</div>
+    <div class="ctrl">
+      <select id="ldrstat">${Object.entries(STATS).map(([k, v]) => `<option value="${k}" ${k === leaderStat ? "selected" : ""}>${v}</option>`).join("")}</select>
+      <div class="chips">${LEADER_RANGES.map(([k, l]) => `<button class="chip ${k === leaderRange ? "on" : ""}" data-lr="${k}">${l}</button>`).join("")}</div>
+    </div>
+    <div class="ldrlist">${list.map((x, i) => `<button class="ldr" data-pid="${x.pid}">
+        <span class="ldr-rk ${i < 3 ? "top" : ""}">${i + 1}</span>
+        <span class="ldr-main">${playerLine(x.p)}<span class="ldr-sub muted">${x.p.t} · ${x.p.t === game.home ? "home" : "away"} · ${x.n} games</span></span>
+        <span class="ldr-num"><b>${fmt(x.avg)}</b><span class="muted">High ${numText(x.hi)} · Low ${numText(x.lo)}</span></span>
+      </button>`).join("") || '<div class="muted" style="padding:8px 0">No players to show for this range.</div>'}</div>
+    <div class="muted" style="margin-top:6px">Average per game over each player's ${leaderRange === "season" ? "games this season" : "last " + leaderRange + " games"}. Players under 8 minutes a game are hidden unless they're in tonight's starting lineup.</div>`;
+  $("ldrstat").onchange = (e) => { leaderStat = e.target.value; renderLeaders(game); };
+  box.querySelectorAll("[data-lr]").forEach((b) => b.onclick = () => { leaderRange = b.dataset.lr; renderLeaders(game); });
+  box.querySelectorAll(".ldr").forEach((b) => b.onclick = () => openPlayer(b.dataset.pid));
+}
+
+/* ---------- my picks ---------- */
+const PICKS_KEY = "npl_picks_v1";
+const PICK_STATS = ["pts", "reb", "ast", "fg3m", "pra", "pr", "pa", "ra", "stl", "blk", "sb", "tov"];
+let pickRange = "30";
+let pickBreak = "player";
+
+/* ---------- picks storage: recovery + safeguards (identical code on the NBA and NFL pages) ----------
+   Main key never changes (PICKS_KEY). If it ever must, add a migration here; never just rename it.
+   Extra keys:  <key>_history  last 10 versions saved before every change
+                <key>_meta     {count, saved, backup}: entry count last time, last save, last backup
+                <key>_deleted  ids you deleted, so merging old keys never brings them back
+   Other keys are never deleted or overwritten. */
+const PickStore = (() => {
+  const KEY = PICKS_KEY, HIST = KEY + "_history", META = KEY + "_meta", GONE = KEY + "_deleted";
+  const SPORT = /nfl/i.test(KEY) ? "nfl" : "nba";
+  const OTHER_SPORT_KEY = SPORT === "nfl" ? "npl_picks_v1" : "npl_nfl_picks_v1";
+  const get = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+  const put = (k, v) => { try { localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v)); return true; } catch (e) { return false; } };
+  const isEntry = (x) => x && typeof x === "object" && x.id != null && Array.isArray(x.legs);
+  const entriesIn = (v) => Array.isArray(v) ? v.filter(isEntry) : (v && Array.isArray(v.picks) ? v.picks.filter(isEntry) : []);
+  const parse = (raw) => { try { return entriesIn(JSON.parse(raw || "[]")); } catch (e) { return null; } };
+  let report = { keys: [], added: 0, corrupt: false, drop: null };
+
+  // Every other localStorage key that looks like this sport's picks (old names, copies, etc.)
+  function otherKeys() {
+    const out = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || k === KEY || k.startsWith(KEY + "_") || !/pick/i.test(k)) continue;
+        if (/nfl/i.test(k) !== (SPORT === "nfl")) continue;               // NBA and NFL picks never mix
+        if (/_(history|meta|deleted)$|_unreadable_/.test(k)) continue;      // the other sport's safeguard keys
+        out.push(k);
+      }
+    } catch (e) {}
+    return out;
+  }
+  function load() { return parse(localStorage.getItem(KEY)) || []; }
+  function snapshot(why) {
+    const cur = localStorage.getItem(KEY);
+    const list = parse(cur);
+    if (!cur || !list || !list.length) return;
+    const h = get(HIST, []);
+    if (h.length && h[h.length - 1].raw === cur) return;
+    h.push({ t: Date.now(), why: why || "", n: list.length, raw: cur });
+    while (h.length > 10) h.shift();
+    while (h.length && !put(HIST, h)) h.shift();                          // storage full: drop oldest
+  }
+  function save(list, why) {
+    snapshot("before: " + (why || "a change"));     // only added if it differs from the newest saved version
+    if (!put(KEY, list)) { alert("Couldn't save on this device (storage full?). Use Back up now, then try again."); return false; }
+    snapshot(why);                                   // the new state, so the newest version is always what you last saw
+    const m = get(META, {}); m.count = list.length; m.saved = Date.now(); put(META, m);
+    return true;
+  }
+  // On page load: rescue unreadable data, merge picks found under any other key, check for a drop
+  function init() {
+    const before = get(META, {}).count || 0;                             // how many entries there were last time
+    const raw = localStorage.getItem(KEY);
+    let main = parse(raw);
+    if (main === null) { report.corrupt = true; put(KEY + "_unreadable_" + Date.now(), raw); main = []; }
+    const gone = new Set(get(GONE, []).map(String));
+    const have = new Set(main.map((e) => String(e.id)));
+    for (const k of otherKeys()) {
+      const found = entriesIn(get(k, null));
+      report.keys.push([k, found.length]);
+      found.forEach((e) => { if (!have.has(String(e.id)) && !gone.has(String(e.id))) { main.push(e); have.add(String(e.id)); report.added++; } });
+    }
+    if (report.added || report.corrupt) save(main, "recovered on load");
+    const m = get(META, {});
+    // fewer entries than last time: remember it until you restore or dismiss
+    if (before && main.length < before) m.dropBefore = Math.max(before, m.dropBefore || 0);
+    if (m.dropBefore && main.length < m.dropBefore) report.drop = { before: m.dropBefore, now: main.length, best: bestVersion(m.dropBefore) };
+    else delete m.dropBefore;
+    m.count = Math.max(main.length, m.dropBefore ? 0 : main.length);
+    put(META, m);
+    return report;
+  }
+  function dismissDrop() { const m = get(META, {}); delete m.dropBefore; m.count = load().length; put(META, m); report.drop = null; }
+  function versions() { return get(HIST, []).slice().reverse(); }
+  // newest saved version that has at least as many entries as before; otherwise the biggest one
+  function bestVersion(want) { const v = versions(); return v.find((x) => x.n >= want) || v.reduce((b, x) => (!b || x.n > b.n ? x : b), null); }
+  function restoreVersion(t) {
+    const v = get(HIST, []).find((x) => x.t === +t);
+    if (!v) return false;
+    const list = parse(v.raw) || [];
+    const gone = new Set(get(GONE, []).map(String));
+    list.forEach((e) => gone.delete(String(e.id)));
+    put(GONE, [...gone]);
+    dismissDrop();
+    return save(list, "restored version");
+  }
+  let undoTimer = null;
+  function remove(id) {
+    const list = load();
+    const i = list.findIndex((x) => String(x.id) === String(id));
+    if (i < 0) return;
+    const [e] = list.splice(i, 1);
+    const gone = get(GONE, []); gone.push(String(id)); put(GONE, gone);
+    save(list, "deleted an entry");
+    showToast(`Entry deleted (${e.legs.length}-pick ${e.type}).`, "Undo", () => {
+      const l = load();
+      if (!l.some((x) => String(x.id) === String(e.id))) l.push(e);
+      put(GONE, get(GONE, []).filter((x) => x !== String(e.id)));
+      save(l, "undo delete");
+      renderPicks();
+    });
+  }
+  function showToast(text, action, fn) {
+    let t = document.getElementById("toast");
+    if (!t) { t = document.createElement("div"); t.id = "toast"; document.body.appendChild(t); }
+    t.innerHTML = `<span>${text}</span>${action ? `<button id="toastbtn">${action}</button>` : ""}`;
+    t.classList.add("show");
+    if (action) document.getElementById("toastbtn").onclick = () => { t.classList.remove("show"); clearTimeout(undoTimer); fn(); };
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => t.classList.remove("show"), action ? 7000 : 3500);
+  }
+  // Backups: text you can save anywhere (Files, Notes, email). Old .json backups still restore.
+  function backupText() {
+    return JSON.stringify({ app: "props-lab", sport: SPORT, saved: new Date().toISOString(), picks: load() });
+  }
+  function markBackup() { const m = get(META, {}); m.backup = Date.now(); put(META, m); }
+  async function share() {
+    const text = backupText();
+    const name = `${SPORT}-picks-backup-${new Date().toLocaleDateString("en-CA")}.txt`;
+    try {
+      const file = new File([text], name, { type: "text/plain" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: `${SPORT.toUpperCase()} picks backup` });
+        markBackup(); return "shared";
+      }
+    } catch (e) { if (e && e.name === "AbortError") return "cancelled"; }
+    try { await navigator.clipboard.writeText(text); markBackup(); return "copied"; } catch (e) {}
+    return "manual";
+  }
+  function restoreText(text) {
+    let obj;
+    try { obj = JSON.parse(String(text).trim()); } catch (e) { return { ok: false, msg: "That isn't a picks backup (couldn't read it)." }; }
+    if (obj && obj.sport && obj.sport !== SPORT) return { ok: false, msg: `That's an ${obj.sport.toUpperCase()} backup. Switch to ${obj.sport.toUpperCase()} at the top and restore it there.` };
+    const incoming = entriesIn(obj);
+    if (!incoming.length) return { ok: false, msg: "No entries found in that backup." };
+    const list = load(); const have = new Set(list.map((x) => String(x.id)));
+    const gone = new Set(get(GONE, []).map(String));
+    let added = 0;
+    incoming.forEach((e) => { gone.delete(String(e.id)); if (!have.has(String(e.id))) { list.push(e); have.add(String(e.id)); added++; } });
+    put(GONE, [...gone]);
+    save(list, "restored a backup");
+    dismissDrop();
+    return { ok: true, msg: `Restored ${added} entr${added === 1 ? "y" : "ies"} (${incoming.length - added} were already here).` };
+  }
+  function daysSinceBackup() { const b = get(META, {}).backup; return b ? Math.floor((Date.now() - b) / 864e5) : null; }
+  function place() {
+    const standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    return standalone ? { label: "Home-screen app", ios } : { label: ios ? "Safari tab" : "Browser tab", ios };
+  }
+  function otherSportCount() { return entriesIn(get(OTHER_SPORT_KEY, [])).length; }
+  return { KEY, SPORT, init, dismissDrop, load, save, remove, versions, restoreVersion, share, backupText, restoreText,
+           daysSinceBackup, place, otherSportCount, showToast, report: () => report };
+})();
+function loadPicks() { return PickStore.load(); }
+function savePicks(list) { return PickStore.save(list, "saved an entry"); }
+
+// Warning bar shown on every tab when this device has fewer entries than last time
+function renderPickWarning() {
+  const box = document.getElementById("pickwarn");
+  if (!box) return;
+  const r = PickStore.report();
+  const msgs = [];
+  if (r.drop) msgs.push(`You had ${r.drop.before} ${PickStore.SPORT.toUpperCase()} entries last time, but only ${r.drop.now} now.` +
+    (r.drop.best && r.drop.best.n > r.drop.now ? ` <button class="chip on" id="pwrestore">Restore ${r.drop.best.n} entries</button>`
+      : " No saved version on this device has more. Restore from a backup in My picks.") +
+    ` <button class="chip" id="pwdismiss">Dismiss</button>`);
+  if (r.added) msgs.push(`Recovered ${r.added} entr${r.added === 1 ? "y" : "ies"} saved under an older name.`);
+  if (r.corrupt) msgs.push("Your saved picks couldn't be read, so a copy was kept aside. Use “Restore an earlier version” in My picks.");
+  box.innerHTML = msgs.map((m) => `<div class="warnbar">${m}</div>`).join("");
+  const d = document.getElementById("pwdismiss");
+  if (d) d.onclick = () => { PickStore.dismissDrop(); renderPickWarning(); };
+  const b = document.getElementById("pwrestore");
+  if (b) b.onclick = () => { PickStore.restoreVersion(r.drop.best.t); renderPickWarning(); if (!$("picks").classList.contains("hidden")) renderPicks(); PickStore.showToast("Restored."); };
+}
+
+// The "Your picks on this device" card (replaces the old Backup card)
+function backupCardHtml() {
+  const pl = PickStore.place(), days = PickStore.daysSinceBackup(), n = loadPicks().length;
+  const other = PickStore.otherSportCount(), otherName = PickStore.SPORT === "nfl" ? "NBA" : "NFL";
+  const due = n && (days === null || days >= 7);
+  const vers = PickStore.versions();
+  return `<div class="card small" id="backupcard">
+      <div class="h2">Your picks on this device</div>
+      <div class="kv"><span>Saved in</span><b>${pl.label}</b></div>
+      <div class="kv"><span>Entries</span><b>${n} ${PickStore.SPORT.toUpperCase()}${other ? ` · ${other} ${otherName} (tap ${otherName} at the top)` : ""}</b></div>
+      <div class="kv"><span>Last backup</span><b class="${due ? "under" : ""}">${days === null ? "never" : days === 0 ? "today" : days === 1 ? "1 day ago" : days + " days ago"}</b></div>
+      ${due ? `<div class="warnbar">${days === null ? "You haven't backed up yet." : "It's been over a week."} Back up now so you can't lose your picks.</div>` : ""}
+      <div class="muted" style="margin:6px 0 10px">${pl.ios ? "On iPhone, Safari tabs and the home-screen app keep separate picks. In a Safari tab, iPhone can clear a site's data if you don't open it for about a week; the home-screen app is safer." : "Picks are stored in this browser on this device only."}</div>
+      <div class="row"><button class="chip on" id="pshare">Back up now</button>
+        <label class="chip" style="text-align:center">Restore from a file<input type="file" id="pimport" accept=".txt,.json,text/plain,application/json" style="display:none"></label></div>
+      <div id="pmsg" class="muted" style="margin-top:6px"></div>
+      <details style="margin-top:8px"><summary>Restore by pasting backup text</summary>
+        <textarea id="ppaste" rows="4" placeholder="Paste the backup text here"></textarea>
+        <button class="chip" id="ppastego" style="margin-top:6px">Restore pasted text</button></details>
+      <details><summary>Restore an earlier version (${vers.length} saved)</summary>
+        ${vers.length ? `<table>${vers.map((v) => `<tr><td>${new Date(v.t).toLocaleString([], { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })}</td>
+          <td>${v.n} entries</td><td class="muted">${v.why}</td><td><button class="chip" data-ver="${v.t}">Restore</button></td></tr>`).join("")}</table>
+          <div class="muted" style="margin-top:6px">Restoring saves your current picks as a version first, so you can switch back.</div>`
+          : '<div class="muted">Versions are kept from now on, each time your picks change.</div>'}</details>
+    </div>`;
+}
+function wireBackupCard() {
+  const msg = (t) => { $("pmsg").textContent = t; };
+  $("pshare").onclick = async () => {
+    const r = await PickStore.share();
+    if (r === "shared") { renderPicks(); PickStore.showToast("Backup saved."); }
+    else if (r === "copied") { renderPicks(); PickStore.showToast("Backup copied. Paste it into Notes or an email to keep it."); }
+    else if (r === "manual") { $("ppaste").value = PickStore.backupText(); $("ppaste").closest("details").open = true; $("ppaste").select(); msg("Copy the text in the box below and keep it somewhere safe."); }
+  };
+  const done = (r) => { if (r.ok) { renderPicks(); renderPickWarning(); PickStore.showToast(r.msg); } else msg(r.msg); };
+  $("pimport").onchange = (ev) => { const f = ev.target.files[0]; if (f) f.text().then((t) => done(PickStore.restoreText(t))); };
+  $("ppastego").onclick = () => done(PickStore.restoreText($("ppaste").value));
+  document.querySelectorAll("#backupcard [data-ver]").forEach((b) => b.onclick = () => {
+    PickStore.restoreVersion(b.dataset.ver); renderPicks(); renderPickWarning(); PickStore.showToast("Earlier version restored.");
+  });
+}
+
+function todayLocal() { return new Date().toLocaleDateString("en-CA"); }
+function latestDataDate() {
+  let max = "";
+  for (const p of Object.values(D.players)) { const l = p.logs[p.logs.length - 1]; if (l && l[0] > max) max = l[0]; }
+  return max;
+}
+function seasonStart() {
+  const d = new Date(); const y = d.getMonth() >= 9 ? d.getFullYear() : d.getFullYear() - 1;
+  return `${y}-10-01`;
+}
+function money(x) { const s = Math.abs(x) >= 100 ? Math.round(Math.abs(x)) : Math.abs(x).toFixed(2).replace(/\.00$/, ""); return (x < 0 ? "-$" : "$") + s; }
+function pctClass(p) { return p >= 80 ? "over" : p <= 50 ? "under" : ""; }
+
+// Grade one leg against the box scores
+function gradeLeg(leg, date, lastDate) {
+  const p = D.players[leg.pid];
+  const g = p ? p.logs.map(row).find((x) => x.d === date) : null;
+  if (!g) return { r: date < lastDate ? "void" : "pending" };
+  const v = value(g, leg.stat);
+  const r = v === leg.line ? "push" : (leg.side === "O" ? v > leg.line : v < leg.line) ? "hit" : "miss";
+  return { r, v, opp: g.opp, h: g.h };
+}
+function gradeEntry(e, lastDate) {
+  const legs = e.legs.map((l) => ({ ...l, ...gradeLeg(l, e.date, lastDate) }));
+  const done = legs.every((l) => l.r !== "pending");
+  let payout = e.payout;
+  if (payout == null && e.type === "Power" && legs.some((l) => l.r === "miss")) payout = 0;
+  return { ...e, legs, done, payout, settled: payout != null };
+}
+
+function renderPicks() {
+  const lastDate = latestDataDate();
+  const all = loadPicks().map((e) => gradeEntry(e, lastDate)).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+  const from = pickRange === "all" ? "0000" : pickRange === "season" ? seasonStart()
+    : new Date(Date.now() - (+pickRange - 1) * 864e5).toLocaleDateString("en-CA");
+  const inRange = all.filter((e) => e.date >= from);
+
+  // Summary
+  const legs = inRange.flatMap((e) => e.legs.map((l) => ({ ...l, date: e.date })));
+  const graded = legs.filter((l) => l.r === "hit" || l.r === "miss");
+  const hits = graded.filter((l) => l.r === "hit").length;
+  const settled = inRange.filter((e) => e.settled);
+  const staked = settled.reduce((s, e) => s + (+e.stake || 0), 0);
+  const paid = settled.reduce((s, e) => s + (+e.payout || 0), 0);
+  const won = settled.filter((e) => +e.payout > +e.stake).length;
+  const profit = paid - staked;
+  const pct = (a, b) => b ? Math.round((100 * a) / b) : 0;
+
+  // Breakdowns
+  const groups = {
+    player: (l) => l.n, team: (l) => l.t, opponent: (l) => l.opp ? "vs " + l.opp : null,
+    stat: (l) => STATS[l.stat], side: (l) => l.side === "O" ? "Over" : "Under",
+    location: (l) => l.h === undefined ? null : l.h ? "Player at home" : "Player on the road",
+  };
+  const buckets = {};
+  graded.forEach((l) => { const k = groups[pickBreak](l); if (!k) return;
+    const b = buckets[k] || (buckets[k] = { n: 0, h: 0 }); b.n++; if (l.r === "hit") b.h++; });
+  const rows = Object.entries(buckets).sort((a, b) => b[1].n - a[1].n || pct(b[1].h, b[1].n) - pct(a[1].h, a[1].n));
+
+  const badgeFor = (l) => ({ hit: `<span class="badge s-Probable">${l.v} · Hit</span>`, miss: `<span class="badge s-Out">${l.v} · Miss</span>`,
+    push: `<span class="badge">${l.v} · Push</span>`, void: `<span class="badge">Did not play</span>`,
+    pending: `<span class="badge">Pending</span>` }[l.r]);
+
+  const entryCard = (e) => {
+    const status = !e.done ? '<span class="badge">Pending</span>'
+      : e.settled ? `<span class="badge ${+e.payout > +e.stake ? "s-Probable" : "s-Out"}">Paid ${money(+e.payout)}</span>`
+      : '<span class="badge s-Questionable">Enter payout</span>';
+    return `<div class="card small">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <b>${e.date.slice(5)} · ${e.legs.length}-pick ${e.type} · ${money(+e.stake || 0)}</b>${status}</div>
+      <table>${e.legs.map((l) => `<tr><td>${l.n} <span class="muted">${l.t}</span></td>
+        <td>${STATS[l.stat]} ${l.side === "O" ? "O" : "U"} ${l.line}</td><td>${badgeFor(l)}</td></tr>`).join("")}</table>
+      <div class="row" style="margin-top:8px;align-items:center">
+        ${e.done ? `<input type="number" inputmode="decimal" step="0.01" placeholder="Payout received ($)" value="${e.payout ?? ""}" data-pay="${e.id}">` : ""}
+        <button class="chip" data-del="${e.id}" style="flex:none">Delete</button>
+      </div></div>`;
+  };
+
+  const legRow = (i) => `<div class="legrow" data-leg="${i}">
+      <input list="pick-players" placeholder="Player ${i + 1}" class="lp" autocomplete="off">
+      <div class="row" style="margin-top:6px">
+        <select class="ls">${PICK_STATS.map((k) => `<option value="${k}">${STATS[k]}</option>`).join("")}</select>
+        <input type="number" inputmode="decimal" step="0.5" placeholder="Line" class="ll">
+        <select class="lo"><option value="O">Over</option><option value="U">Under</option></select>
+      </div></div>`;
+
+  // Players for the dropdown: tonight's games first, then everyone
+  const tonight = new Set(D.games.flatMap((g) => [g.home, g.away]));
+  const opts = Object.entries(D.players).sort((a, b) => (tonight.has(b[1].t) - tonight.has(a[1].t)) || a[1].n.localeCompare(b[1].n));
+
+  const otherN = PickStore.otherSportCount(), otherName = PickStore.SPORT === "nfl" ? "NBA" : "NFL";
+  const hint = !loadPicks().length && otherN
+    ? `<div class="warnbar" style="grid-column:1/-1">No ${PickStore.SPORT.toUpperCase()} picks here yet. Your ${otherN} ${otherName} entr${otherN === 1 ? "y is" : "ies are"} on the ${otherName} side: <a class="link" href="${otherName === "NBA" ? "index.html#nba" : "nfl.html"}">switch to ${otherName}</a>.</div>` : "";
+  $("picks").innerHTML = hint + `
+    <div class="card small" id="livecard" style="grid-column:1/-1;display:none"></div>
+    <div class="card">
+      <div class="chips" style="padding:0 0 8px">${[["7", "7 days"], ["30", "30 days"], ["season", "Season"], ["all", "All time"]]
+        .map(([k, v]) => `<button class="chip ${pickRange === k ? "on" : ""}" data-range="${k}">${v}</button>`).join("")}</div>
+      <div class="stats4">
+        <div class="stat"><div class="muted">Pick hit rate</div><div class="big ${graded.length ? pctClass(pct(hits, graded.length)) : ""}">${graded.length ? pct(hits, graded.length) + "%" : "—"}</div><div class="muted">${hits} of ${graded.length}</div></div>
+        <div class="stat"><div class="muted">Entries won</div><div class="big">${won} of ${settled.length}</div><div class="muted">${settled.length ? pct(won, settled.length) + "%" : "—"}</div></div>
+        <div class="stat"><div class="muted">Profit</div><div class="big ${profit > 0 ? "over" : profit < 0 ? "under" : ""}">${profit > 0 ? "+" : ""}${money(profit)}</div><div class="muted">${money(staked)} in · ${money(paid)} out</div></div>
+        <div class="stat"><div class="muted">Return</div><div class="big ${profit > 0 ? "over" : profit < 0 ? "under" : ""}">${staked ? (profit > 0 ? "+" : "") + (100 * profit / staked).toFixed(1) + "%" : "—"}</div><div class="muted">per dollar staked</div></div>
+      </div>
+    </div>
+
+    <div class="card small">
+      <div class="h2">Breakdown</div>
+      <select id="pbreak">${[["player", "By player"], ["team", "By team"], ["opponent", "By opponent"], ["stat", "By stat"], ["side", "Over vs under"], ["location", "Home vs away"]]
+        .map(([k, v]) => `<option value="${k}" ${pickBreak === k ? "selected" : ""}>${v}</option>`).join("")}</select>
+      <table style="margin-top:8px"><tr><th>${pickBreak[0].toUpperCase() + pickBreak.slice(1)}</th><th>Record</th><th>Hit %</th></tr>
+        ${rows.map(([k, b]) => `<tr><td>${k}${b.n < 5 ? ' <span class="muted">· small sample</span>' : ""}</td>
+          <td>${b.h}-${b.n - b.h}</td><td class="${pctClass(pct(b.h, b.n))}">${pct(b.h, b.n)}%</td></tr>`).join("")
+          || '<tr><td class="muted" colspan="3">No graded picks in this range yet</td></tr>'}
+      </table>
+      <div class="muted" style="margin-top:6px">Green = 80%+, red = 50% or lower. Pushes and did-not-play picks aren't counted.</div>
+    </div>
+
+    <div class="card small" id="projcard" style="grid-column:1/-1"></div>
+
+    <div class="card" id="addcard">
+      <div class="h2">Add an entry</div>
+      <datalist id="pick-players">${opts.map(([pid, p]) => `<option value="${p.n} (${p.t})"></option>`).join("")}</datalist>
+      <div class="row">
+        <input type="date" id="pdate" value="${todayLocal()}">
+        <select id="ptype"><option>Power</option><option>Flex</option></select>
+        <input type="number" inputmode="decimal" step="0.01" id="pstake" placeholder="Stake ($)">
+      </div>
+      <div id="legs">${[0, 1, 2, 3].map(legRow).join("")}</div>
+      <div class="row" style="margin-top:8px">
+        <button class="chip" id="addleg">+ Add pick 5</button>
+        <button class="chip on" id="savepick">Save entry</button>
+      </div>
+      <div id="perr" class="under" style="font-size:13px;margin-top:6px"></div>
+    </div>
+
+    ${all.length ? `<div class="h2" style="grid-column:1/-1;margin-top:8px">Your entries (${inRange.length} in range, ${all.length} total)</div>` : ""}
+    ${inRange.map(entryCard).join("")}
+
+    <div class="card small" id="reportcard" style="grid-column:1/-1"></div>
+
+    ${backupCardHtml()}`;
+
+  // Wire up
+  $("picks").querySelectorAll("[data-range]").forEach((b) => b.onclick = () => { pickRange = b.dataset.range; renderPicks(); });
+  $("pbreak").onchange = (e) => { pickBreak = e.target.value; renderPicks(); };
+  $("addleg").onclick = () => {
+    const n = $("legs").children.length;
+    if (n >= 6) return;
+    $("legs").insertAdjacentHTML("beforeend", legRow(n));
+    $("addleg").textContent = n + 1 >= 6 ? "Max 6 picks" : `+ Add pick ${n + 2}`;
+  };
+  const byLabel = Object.fromEntries(opts.map(([pid, p]) => [`${p.n} (${p.t})`, pid]));
+  $("savepick").onclick = () => {
+    const err = (m) => { $("perr").textContent = m; };
+    const legsOut = [];
+    for (const el of $("legs").children) {
+      const name = el.querySelector(".lp").value.trim(), line = el.querySelector(".ll").value;
+      if (!name && !line) continue;
+      const pid = byLabel[name];
+      if (!pid) return err(`Pick a player from the list ("${name || "blank"}" isn't one).`);
+      if (line === "" || isNaN(+line)) return err(`Enter a line for ${D.players[pid].n}.`);
+      legsOut.push({ pid, n: D.players[pid].n, t: D.players[pid].t, stat: el.querySelector(".ls").value,
+        line: +line, side: el.querySelector(".lo").value });
+    }
+    if (legsOut.length < 2) return err("Add at least 2 picks.");
+    const stake = +$("pstake").value;
+    if (!stake || stake <= 0) return err("Enter your stake.");
+    const list = loadPicks();
+    list.push({ id: Date.now(), date: $("pdate").value || todayLocal(), type: $("ptype").value, stake, payout: null, legs: legsOut });
+    if (savePicks(list)) renderPicks();
+  };
+  $("picks").querySelectorAll("[data-pay]").forEach((inp) => inp.onchange = () => {
+    const list = loadPicks(); const e = list.find((x) => String(x.id) === inp.dataset.pay);
+    if (!e) return;
+    e.payout = inp.value === "" ? null : +inp.value; savePicks(list); renderPicks();
+  });
+  $("picks").querySelectorAll("[data-del]").forEach((b) => b.onclick = () => { PickStore.remove(b.dataset.del); renderPicks(); });
+  wireBackupCard();
+  if (window.ProjUI) {
+    try { const hooks = projHooks(); ProjUI.render(hooks); ProjUI.renderReport(hooks); if (window.LiveUI) LiveUI.render(hooks); }
+    catch (e) { console.error(e); $("projcard").innerHTML = '<div class="muted">Projections couldn\'t load: ' + e.message + '</div>'; }
+  }
+}
+
+/* ---------- projections glue: hooks for proj.js (ProjUI) ---------- */
+function projHooks() {
+  return {
+    sport: "nba", D, cfgFile: PROJ_CFG, playerLine, openPlayer, loadPicks, pickStats: PICK_STATS,
+    liveEntries: () => loadPicks().map((e) => gradeEntry(e, latestDataDate())).filter((e) => !e.done),
+    label: (s) => STATS[s] || Proj.SPORT["nba"].labels[s] || s,
+    toast: (t) => PickStore.showToast(t),
+    addToEntry: (pid, stat, line, side) => {
+      const p = D.players[pid], label = `${p.n} (${p.t})`;
+      let rowEl = [...$("legs").children].find((el) => !el.querySelector(".lp").value.trim());
+      if (!rowEl) {
+        if ($("legs").children.length >= 6) { PickStore.showToast("Your entry already has 6 picks."); return; }
+        $("addleg").click(); rowEl = $("legs").lastElementChild;
+      }
+      rowEl.querySelector(".lp").value = label; rowEl.querySelector(".ls").value = stat;
+      rowEl.querySelector(".ll").value = line; rowEl.querySelector(".lo").value = side;
+      rowEl.classList.add("flash"); setTimeout(() => rowEl.classList.remove("flash"), 1400);
+      PickStore.showToast(`Added: ${p.n} ${side === "O" ? "over" : "under"} ${line} ${STATS[stat] || stat}`);
+    },
+  };
+}
+
+/* ---------- start ---------- */
+let PROJ_CFG = null;    // tuned settings + report card written by tools/backtest.js
+fetch("proj_nba.json?v=" + Date.now()).then((r) => (r.ok ? r.json() : null)).then((j) => { PROJ_CFG = j; }).catch(() => {});
+try { PickStore.init(); } catch (e) { console.error(e); }
+renderPickWarning();
+fetch("data.json?v=" + Date.now())
+  .then((r) => r.json())
+  .then((data) => {
+    D = data; C = data.cols;
+    const inj = data.injuries?.report ? ` · injury report ${data.injuries.report.match(/_(\d{2})_?(\d{2})?(AM|PM)/)?.slice(1).filter(Boolean).join(":").replace(/:(AM|PM)/, " $1") || ""} ET` : "";
+    $("updated").textContent = `Updated ${data.updated} · ${Object.keys(data.players).length} players${inj}`;
+    renderGames();
+    if (window.LiveUI) setTimeout(() => { try { LiveUI.start(projHooks); } catch (e) { console.error(e); } }, 1500);
+  })
+  .catch(() => { $("updated").textContent = "Couldn't load data.json yet. Run the daily update first."; });
+</script>
+</body>
+</html>
