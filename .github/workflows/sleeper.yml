@@ -1,0 +1,40 @@
+name: Sleeper lines
+on:
+  schedule:
+    - cron: "0 13 * * *"     # 7:00 am Central
+    - cron: "30 21 * * *"    # 3:30 pm Central
+    - cron: "15 16 * * 0"    # Sundays 10:15 am Central
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: sleeper
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Pick leagues (NFL only Thu-Mon)
+        id: lg
+        run: |
+          dow=$(TZ=America/Chicago date +%u)
+          if [ "$dow" -ge 4 ] || [ "$dow" -eq 1 ]; then echo 'leagues=["nba","nfl"]' >> "$GITHUB_OUTPUT"; else echo 'leagues=["nba"]' >> "$GITHUB_OUTPUT"; fi
+      - name: Run the Sleeper scraper on Apify
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          LEAGUES: ${{ steps.lg.outputs.leagues }}
+        run: |
+          curl -sS --fail-with-body -X POST \
+            "https://api.apify.com/v2/acts/pocsARATkmRaiaTo7/run-sync-get-dataset-items?timeout=280&clean=true&format=json" \
+            -H "Authorization: Bearer $APIFY_TOKEN" -H "Content-Type: application/json" \
+            -d "{\"leagues\": $LEAGUES, \"includeAlternateLines\": false}" -o raw.json
+          echo "Lines received: $(jq 'length' raw.json)"
+          jq -c --arg t "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{fetchedAt: $t, items: [ .[] | {playerName, playerTeam, stat, statDisplay, line, isAlternate, isLive, lineType, gameStart, league, gameStatus} ]}' \
+            raw.json > sleeper.json
+      - name: Save to the sleeper-data branch
+        run: |
+          mkdir out && cp sleeper.json out/ && cd out
+          git init -q && git checkout -q -b sleeper-data
+          git add sleeper.json
+          git -c user.name="Sleeper bot" -c user.email="actions@users.noreply.github.com" commit -qm "Sleeper lines $(date -u '+%Y-%m-%d %H:%M')"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" sleeper-data
