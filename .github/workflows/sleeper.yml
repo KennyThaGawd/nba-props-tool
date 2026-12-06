@@ -2,11 +2,8 @@ name: Sleeper lines
 on:
   schedule:
     # Central Standard Time (UTC-6). In summer time (CDT) these run one hour later.
-    - cron: "30 22 * * 2,3,4"  # Tue, Wed, Thu 4:30 pm
-    - cron: "0 16 * * 0,1"     # Sun, Mon 10:00 am
-    - cron: "30 22 * * 0,1"    # Sun, Mon 4:30 pm
-    - cron: "0 13 * * 5,6"     # Fri, Sat 7:00 am (unchanged)
-    - cron: "30 21 * * 5,6"    # Fri, Sat 3:30 pm (unchanged)
+    - cron: "30 22 * * *"      # every day 4:30 pm
+    - cron: "0 16 * * 0,1"     # Sun, Mon also 10:00 am
   workflow_dispatch:
 permissions:
   contents: write
@@ -16,11 +13,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Pick leagues (NFL only Thu-Mon)
+      - name: Pick leagues (both sports on every pull)
         id: lg
-        run: |
-          dow=$(TZ=America/Chicago date +%u)
-          if [ "$dow" -ge 4 ] || [ "$dow" -eq 1 ]; then echo 'leagues=["nba","nfl"]' >> "$GITHUB_OUTPUT"; else echo 'leagues=["nba"]' >> "$GITHUB_OUTPUT"; fi
+        run: echo 'leagues=["nba","nfl"]' >> "$GITHUB_OUTPUT"
       - name: Run the Sleeper scraper on Apify
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
