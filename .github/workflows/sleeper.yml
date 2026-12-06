@@ -3,7 +3,7 @@ on:
   schedule:
     # Central Standard Time (UTC-6). In summer time (CDT) these run one hour later.
     - cron: "30 22 * * *"      # every day 4:30 pm
-    - cron: "0 16 * * 0,1"     # Sun, Mon also 10:00 am
+    - cron: "0 16 * * 0"       # Sunday also 10:00 am
   workflow_dispatch:
 permissions:
   contents: write
