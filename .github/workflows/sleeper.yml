@@ -2,8 +2,8 @@ name: Sleeper lines
 on:
   schedule:
     # Central Standard Time (UTC-6). In summer time (CDT) these run one hour later.
-    - cron: "30 22 * * *"      # every day 4:30 pm
-    - cron: "0 16 * * 0"       # Sunday also 10:00 am
+    - cron: "30 19 * * *"      # every day 1:30 pm
+    - cron: "0 13 * * 0"       # Sunday also 7:00 am
   workflow_dispatch:
 permissions:
   contents: write
