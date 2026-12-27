@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Props Lab · Game predictions</title>
+<style>
+  :root {
+    --bg: #0f1115; --card: #181b22; --line: #2a2f3a; --text: #e8eaf0;
+    --muted: #8b93a7; --over: #2fbf71; --under: #e5484d; --accent: #f5a524;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.4 -apple-system, system-ui, Segoe UI, Roboto, sans-serif; }
+  header { padding: 14px 16px 8px; position: sticky; top: 0; background: var(--bg); z-index: 2;
+           border-bottom: 1px solid var(--line); }
+  h1 { font-size: 18px; margin: 0 0 2px; }
+  .muted { color: var(--muted); font-size: 12px; }
+  main { padding: 12px 16px 60px; max-width: 720px; margin: 0 auto; }
+  input, select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+                  background: var(--card); color: var(--text); font-size: 16px; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+          padding: 12px; margin: 12px 0; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0; }
+  .chip { flex: none; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line);
+          background: var(--card); color: var(--text); font-size: 14px; }
+  .chip.on { border-color: var(--accent); color: var(--accent); }
+  .pline { display: flex; align-items: center; min-width: 0; flex: 1; gap: 0; white-space: nowrap; }
+  .pline .nm { flex: none; }
+  .pline .col { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .list button { gap: 10px; }
+  .list button > .muted { flex: none; }
+  .list button { display: flex; justify-content: space-between; width: 100%; text-align: left;
+                 padding: 10px 4px; background: none; border: 0; border-bottom: 1px solid var(--line);
+                 color: var(--text); font-size: 15px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 7px 4px; text-align: right; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  .over { color: var(--over); } .under { color: var(--under); }
+  .big { font-size: 20px; font-weight: 600; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .tag { font-size: 12px; padding: 4px 8px; border-radius: 8px; background: #222733; }
+  .bars { display: flex; align-items: flex-end; gap: 3px; height: 110px; position: relative; margin-top: 8px; }
+  .bar { flex: 1; border-radius: 3px 3px 0 0; min-height: 2px; }
+  .lineMark { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--accent); }
+  .barlabels { display: flex; gap: 3px; font-size: 9px; color: var(--muted); }
+  .barlabels span { flex: 1; text-align: center; overflow: hidden; }
+  .back { background: none; border: 0; color: var(--accent); font-size: 15px; padding: 0; margin-bottom: 4px; }
+  .hidden { display: none; }
+  .badge { font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 6px; margin-left: 6px; }
+  .s-Out, .s-Doubtful { background: #4a1d20; color: #ff8a8e; }
+  .s-Questionable { background: #4a3a12; color: #ffcf66; }
+  .s-Probable, .s-Available { background: #163a28; color: #7ee2a8; }
+  .b2b { background: #3a2a4a; color: #d4a8ff; }
+  .starter { background: #13324a; color: #7cc4ff; }
+  .badge:not([class*="s-"]):not(.b2b):not(.starter) { background: #2a2f3a; color: var(--muted); }
+  .h2 { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #a3abbd; margin: 0 0 8px; }
+  .sport { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; flex: none; }
+  .sport .sp { padding: 5px 16px; font-size: 13px; font-weight: 700; color: var(--muted); text-decoration: none; background: var(--card); white-space: nowrap; }
+  .sport .sp.on { background: var(--accent); color: #111; }
+  :root { --card: #171a21; --card2: #1f232c; --line: #272c37; }
+  body { -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+  header { background: rgba(15, 17, 21, .94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); padding-bottom: 10px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .topbar h1 { margin: 0; font-size: 19px; letter-spacing: -.01em; }
+  .card { border-radius: 16px; padding: 14px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .03), 0 8px 20px rgba(0, 0, 0, .22); }
+  .chip { cursor: pointer; }
+  .chip.on { background: rgba(245, 165, 36, .10); }
+  details summary { color: var(--accent); cursor: pointer; font-weight: 600; padding: 4px 0; font-size: 14px; }
+  main { max-width: 1500px; }
+  @media (max-width: 599px) { .topbar { flex-wrap: wrap; row-gap: 6px; } .sport .sp { padding: 5px 10px; font-size: 12.5px; } }
+  @media (max-width: 420px) { main { padding: 6px 12px 60px; } header { padding: 12px 12px 8px; } }
+  @media (min-width: 900px) { header { padding: 16px 32px 10px; } main { padding: 12px 32px 60px; } .topbar { justify-content: flex-start; gap: 18px; } }
+  /* ---------- whole-game predictions ---------- */
+  .day { margin: 18px 0 8px; }
+  .ggrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+  .ggrid .card { margin: 0; }
+  @media (min-width: 900px) { .ggrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1300px) { .ggrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .gtop { display: flex; justify-content: space-between; gap: 8px; }
+  .gscore { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; margin: 8px 0 10px; }
+  .gscore .tm { font-size: 17px; font-weight: 700; color: var(--muted); }
+  .gscore .sc { font-size: 30px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; color: var(--muted); }
+  .gscore .fav .tm, .gscore .fav .sc { color: var(--text); }
+  .gscore > div:last-child { text-align: right; }
+  .wbar { display: flex; height: 8px; border-radius: 99px; overflow: hidden; background: var(--card2); gap: 2px; }
+  .wbar i { display: block; background: #3a4150; } .wbar i.f { background: #8fa3c8; } .wbar i.f.over { background: var(--over); }
+  .wtext { display: flex; justify-content: space-between; margin-top: 5px; font-size: 13px; color: var(--muted); }
+  .wtext b { color: var(--text); font-size: 15px; } .wtext b.over { color: var(--over); }
+  .nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 12px 0 6px; }
+  .nums > div { background: var(--card2); border-radius: 10px; padding: 7px 9px; min-width: 0; }
+  .nums span { display: block; font-size: 11.5px; color: var(--muted); } .nums b { font-size: 16px; white-space: nowrap; }
+  .lead { font-size: 13.5px; margin: 8px 0 2px; }
+  .wrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+  .wrow:first-of-type { border-top: 0; }
+  .wrow .l { font-weight: 600; } .wrow .x { color: #b4bccd; }
+  .wrow .v { font-weight: 700; white-space: nowrap; }
+  .fin { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .fin:last-child { border-bottom: 0; }
+  .fin .r { text-align: right; font-weight: 700; }
+  .two { display: grid; gap: 0 28px; } @media (min-width: 900px) { .two { grid-template-columns: 1fr 1fr; } }
+  .note { font-size: 13.5px; line-height: 1.5; color: #b4bccd; margin: 0 0 10px; }
+  #rec td, #rec th { white-space: normal; }
+</style>
+</head>
+<body>
+<header>
+  <div class="topbar"><h1>Props Lab · Game sim</h1><div class="sport"><a class="sp" href="index.html#nba">NBA</a><a class="sp" href="nfl.html">NFL</a><a class="sp on" href="games.html">Game sim</a><a class="sp" href="entries.html">Entries</a><a class="sp" href="picks.html">My picks</a></div></div>
+  <div class="muted" id="updated">Loading…</div>
+</header>
+<main>
+  <div class="chips" id="sportchips"></div>
+  <div id="games"></div>
+  <div id="rec"></div>
+</main>
+<script>
+// Whole-game predictions. Everything here is made by games/predict.py; this page only shows it.
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const VIEW = "npl_games_view";
+let D = null, sport = "nba";
+try { sport = localStorage.getItem(VIEW) || localStorage.getItem("npl_sport") || "nba"; } catch (e) {}
+if (location.hash === "#nba" || location.hash === "#nfl") sport = location.hash.slice(1);
+if (sport !== "nfl") sport = "nba";
+const WHY = { strength: "Team strength", stars: "Key players", injuries: "Injuries", gone: "Long-term injuries", home: "Home and road", rest: "Rest", qb: "Quarterbacks", weather: "Weather", steady: "Consistency" };
+const CLOSE = { nba: 5, nfl: 7 }, BLOW = { nba: 20, nfl: 17 };
+const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
+const green = (p) => (p >= 80 ? "over" : "");
+const favHome = (p) => p.win >= 50;
+
+// Whole-number score that always shows the favorite ahead
+function score(p) {
+  let h = Math.round(p.hs), a = Math.round(p.as);
+  if (favHome(p) && h <= a) h = a + 1;
+  if (!favHome(p) && a <= h) a = h + 1;
+  return [a, h];
+}
+const timeOf = (g) => new Date(g.start).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const dayOf = (g) => new Date(g.start).toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
+const shortDay = (g) => new Date(g.start).toLocaleDateString([], { month: "short", day: "numeric" });
+
+function leadLine(g) {          // one sentence: who and the biggest reasons
+  const p = g.p, f = favHome(p) ? g.home : g.away, w = Math.max(p.win, 100 - p.win);
+  const pro = { strength: "they've been the stronger team", injuries: "the injuries favor them", home: "they're at home", rest: "they're more rested", qb: "they have the better quarterback" };
+  const con = { strength: "the other team has been stronger", injuries: "injuries hurt them", home: "they're on the road", rest: "they're less rested", qb: "the other team has the better quarterback" };
+  const s = favHome(p) ? 1 : -1, big = (a, b) => Math.abs(b.pts) - Math.abs(a.pts);
+  const why = (g.why || []).filter((x) => x.pts != null);
+  const top = why.filter((x) => pro[x.k] && x.pts * s >= 0.7).sort(big).slice(0, 2).map((x) => pro[x.k]);
+  const against = why.filter((x) => con[x.k] && x.pts * s <= -1.2).sort(big)[0];
+  let t = w < 55 ? `Close to a coin flip, leaning ${f}` : `${f} is favored`;
+  if (top.length) t += `: ${top.join(" and ")}`;
+  if (against) t += `, even though ${con[against.k]}`;
+  return t + ".";
+}
+
+function whyRow(g, x) {
+  let v = "";
+  if (x.pts != null && Math.abs(x.pts) >= 0.1) v = `${x.pts > 0 ? g.home : g.away} +${Math.abs(x.pts).toFixed(1)}`;
+  if (x.tot != null && Math.abs(x.tot) >= 0.5) v = `total ${x.tot > 0 ? "+" : "−"}${Math.abs(x.tot).toFixed(1)}`;
+  return `<div class="wrow"><div><div class="l">${WHY[x.k] || x.k}</div><div class="x">${esc(x.t)}</div></div><div class="v">${v}</div></div>`;
+}
+
+function gameCard(g, started) {
+  const p = g.p, [a, h] = score(p), fh = favHome(p), w = Math.max(p.win, 100 - p.win);
+  const h1a = Math.round(p.h1a), h1h = Math.round(p.h1h);
+  const h1f = p.h1h >= p.h1a ? g.home : g.away;
+  const h1p = Math.round(p.h1h >= p.h1a ? p.h1lead : 100 - p.h1lead - p.h1tie);
+  const sheet = (g.why || []).map((x) => whyRow(g, x)).join("");
+  return `<div class="card" data-id="${esc(g.id)}">
+    <div class="gtop muted"><span>${timeOf(g)}${g.neutral ? " · neutral site" : ""}</span><span>${started ? "🔒 Started, prediction locked" : ""}</span></div>
+    <div class="gscore">
+      <div class="${fh ? "" : "fav"}"><div class="tm">${g.away}</div><div class="sc">${a}</div></div>
+      <div class="muted">${g.neutral ? "vs" : "at"}</div>
+      <div class="${fh ? "fav" : ""}"><div class="tm">${g.home}</div><div class="sc">${h}</div></div>
+    </div>
+    <div class="wbar"><i class="${fh ? "" : "f " + green(w)}" style="width:${100 - p.win}%"></i><i class="${fh ? "f " + green(w) : ""}" style="width:${p.win}%"></i></div>
+    <div class="wtext"><span>${fh ? Math.round(100 - p.win) + "%" : `<b class="${green(w)}">${Math.round(w)}%</b> to win`}</span><span>${fh ? `<b class="${green(w)}">${Math.round(w)}%</b> to win` : Math.round(p.win) + "%"}</span></div>
+    <div class="nums">
+      <div><span>First half</span><b>${h1a} – ${h1h}</b><span>${g.away} – ${g.home}</span></div>
+      <div><span>First-half points</span><b>${Math.round(p.h1t)}</b><span>likely ${p.h1r[0]} to ${p.h1r[1]}</span></div>
+      <div><span>Total points</span><b>${Math.round(p.total)}</b><span>likely ${p.tr[0]} to ${p.tr[1]}</span></div>
+    </div>
+    <div class="lead">${esc(leadLine(g))}</div>
+    <details><summary>Why, and how it could go</summary>
+      ${sheet}
+      ${g.score_why ? `<div class="wrow"><div><div class="l">Total points</div><div class="x">${esc(g.score_why)}</div></div><div></div></div>` : ""}
+      ${g.half_why ? `<div class="wrow"><div><div class="l">First half</div><div class="x">${esc(h1f)} leads at the break in ${h1p}% of simulations. ${esc(g.half_why)}</div></div><div></div></div>` : ""}
+      <div class="wrow"><div><div class="l">How it could go</div><div class="x">Decided by ${CLOSE[sport]} or fewer: ${p.close}%. Blowout (${BLOW[sport]}+): ${p.blow}%. The team trailing at halftime comes back to win: ${p.flip}%.
+        ${g.away} likely scores ${p.ar[0]} to ${p.ar[1]}, ${g.home} ${p.hr[0]} to ${p.hr[1]}.</div></div><div></div></div>
+    </details></div>`;
+}
+
+function renderGames() {
+  const s = D[sport] || {}, started = (s.live || []), up = (s.games || []).filter((g) => new Date(g.start) > new Date());
+  // a game that has tipped off since the page was built is locked too
+  const now = (s.games || []).filter((g) => new Date(g.start) <= new Date() && !started.some((x) => x.id === g.id));
+  let html = "", all = [...started.map((g) => [g, 1]), ...now.map((g) => [g, 1]), ...up.map((g) => [g, 0])];
+  all.sort((a, b) => a[0].start.localeCompare(b[0].start));
+  let day = null;
+  for (const [g, st] of all) {
+    if (dayOf(g) !== day) { html += (day ? "</div>" : "") + `<div class="h2 day">${dayOf(g)}</div><div class="ggrid">`; day = dayOf(g); }
+    html += gameCard(g, st);
+  }
+  $("games").innerHTML = html ? html + "</div>" : `<div class="card muted">No ${sport.toUpperCase()} games coming up in the next ${sport === "nba" ? "two days" : "week"}.</div>`;
+}
+
+const line = (a, b, c = "") => `<tr><td>${a}</td><td>${b}</td>${c !== "" ? `<td>${c}</td>` : ""}</tr>`;
+function bandTable(b, val) {
+  return `<table><tr><th>When it said</th><th>Games</th><th>Favorite won</th></tr>${b.map((x) => line(`${x.lo}–${x.hi}%`, x.n, x.n ? val(x) : "—")).join("")}</table>`;
+}
+function renderRecord() {
+  const s = D[sport] || {}, r = s.record || { n: 0 }, t = s.test, done = s.done || [];
+  let live;
+  if (!r.n) live = `<p class="note">No finished games yet. Each prediction is saved and locked when the game starts, then graded here against the real score.</p>`;
+  else live = `<p class="note">${r.n} game${r.n === 1 ? "" : "s"} since ${r.since}. Each prediction was locked when the game started.${r.n < 50 ? " Too few games to judge yet." : ""}</p>
+    <table>${line("Picked the winner", `${r.right} of ${r.dec} (${pct(r.right, r.dec)}%)`)}
+    ${line("What its own percentages expected", `${Math.round(r.expected)} of ${r.dec}`)}
+    ${line("Home team won", `${r.home} of ${r.dec} (${pct(r.home, r.dec)}%)`)}
+    ${line("Usual miss on the winning margin", `${r.margin_miss} points`)}${line("Usual miss on total points", `${r.total_miss} points`)}
+    ${line("Total landed in the likely range", `${r.in_total} of ${r.n} (aims for 80%)`)}
+    ${r.h1n ? line("Usual miss on first-half points", `${r.h1_miss} points`) + line("Picked the halftime leader", `${r.h1_right} of ${r.h1_dec}`) : ""}</table>
+    <div style="margin-top:10px">${bandTable(r.bands, (x) => `${x.right} (${pct(x.right, x.n)}%)`)}</div>`;
+  const season = sport === "nba" ? (y) => `${y - 1}-${String(y).slice(2)}` : (y) => String(y);
+  const test = !t ? "" : `<div class="card"><div class="h2">Test on past games</div>
+    <p class="note">Before going live it was tried on ${t.n.toLocaleString()} games from ${season(t.seasons[0])} to ${season(t.seasons[1])} that weren't used to build it, using only what was known before each game.</p>
+    <div class="two"><table>${line("Picked the winner", t.win + "%")}${line("Always picking the home team", t.home + "%")}${t.fav ? line("Betting favorite won (comparison only)", t.fav + "%") : ""}
+    ${line("Usual miss on the winning margin", t.margin_miss + " points")}${line("Usual miss on total points", t.total_miss + " points")}${line("Guessing an average total every time", t.base_total_miss + " points")}
+    ${line("Usual miss on first-half points", t.h1_miss + " points")}${line("Picked the halftime leader", t.h1_right + "%")}${line("Total landed in the likely range", t.in_total + "%")}</table>
+    <div>${bandTable(t.bands, (x) => Math.round(x.hit) + "%")}</div></div>
+    <p class="note" style="margin-top:10px">Win chances held up well. Total points are much harder: it is only a little better than guessing an average game, so treat totals as a range.
+    The test knew exactly who played. Before a real game some players are still undecided, so expect live results to be a bit worse.</p></div>`;
+  const rows = done.map((g) => {
+    const [a, h] = score(g.p), q = g.res, tie = q.hs === q.as, ok = favHome(g.p) === (q.hs > q.as), f = favHome(g.p) ? g.home : g.away;
+    return `<div class="fin"><div><b>${g.away} ${q.as}, ${g.home} ${q.hs}</b> <span class="muted">${shortDay(g)}</span></div><div class="r ${tie ? "" : ok ? "over" : "under"}">${tie ? "Tie" : ok ? "✓ Right" : "✗ Wrong"}</div>
+      <div class="muted">Predicted ${g.away} ${a}, ${g.home} ${h} · ${f} ${Math.round(Math.max(g.p.win, 100 - g.p.win))}%</div><div></div>
+      <div class="muted">First half ${q.h1h == null ? "score not in yet" : `${g.away} ${q.h1a}, ${g.home} ${q.h1h}`} · predicted ${Math.round(g.p.h1a)}, ${Math.round(g.p.h1h)}</div></div>`;
+  }).join("");
+  $("rec").innerHTML = `<div class="h2 day">How accurate is it?</div>
+    <div class="card"><div class="h2">Live record</div>${live}</div>
+    ${rows ? `<div class="card"><div class="h2">Finished games</div>${rows}</div>` : ""}${test}
+    <details class="card"><summary>How it works</summary><p class="note" style="margin-top:8px">
+      Each game is played ${(D.sims || 20000).toLocaleString()} times by computer. ${sport === "nba"
+      ? "It starts from how well each team scores and defends, adjusted for opponents and recent games, and who is available: every player has a rating from his box scores, so losing a star moves the number. Then it adds home court and back-to-backs. A questionable player sits out in half the simulations."
+      : "It starts from how well each team scores and defends, adjusted for opponents and recent games. The starting quarterback is rated on his own. Then it adds missing regulars, home field, rest, wind, rain or snow, and domes. Questionable players sit out in a share of the simulations, based on how often they really play."}
+      “Likely” ranges cover 8 of 10 simulations. It never uses betting lines, and it doesn't change your player projections.</p>
+      <p class="note">Consistency is shown for context only. In testing, teams with swingy results weren't any harder to predict in their next game, so it doesn't move the numbers. A team's own home and road record counts only a little beyond the normal home edge, because it didn't help predict the next game.</p></details>`;
+}
+
+function render() {
+  $("sportchips").innerHTML = ["nba", "nfl"].map((s) => `<button class="chip ${s === sport ? "on" : ""}" data-s="${s}">${s.toUpperCase()}</button>`).join("");
+  $("sportchips").querySelectorAll("button").forEach((b) => (b.onclick = () => { sport = b.dataset.s; try { localStorage.setItem(VIEW, sport); } catch (e) {} render(); }));
+  renderGames(); renderRecord();
+}
+fetch("games.json?v=" + Date.now()).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => {
+  D = d;
+  const t = d.updated.replace("Z", ":00Z");
+  $("updated").textContent = `Updated ${new Date(t).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}. Predictions can change until a game starts.`;
+  render();
+}).catch((e) => { console.error(e); $("updated").textContent = "Predictions aren't ready yet. They appear after the next update."; });
+</script>
+</body>
+</html>
