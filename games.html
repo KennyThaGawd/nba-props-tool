@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Props Lab · Game predictions</title>
+<style>
+  :root {
+    --bg: #0f1115; --card: #181b22; --line: #2a2f3a; --text: #e8eaf0;
+    --muted: #8b93a7; --over: #2fbf71; --under: #e5484d; --accent: #f5a524;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.4 -apple-system, system-ui, Segoe UI, Roboto, sans-serif; }
+  header { padding: 14px 16px 8px; position: sticky; top: 0; background: var(--bg); z-index: 2;
+           border-bottom: 1px solid var(--line); }
+  h1 { font-size: 18px; margin: 0 0 2px; }
+  .muted { color: var(--muted); font-size: 12px; }
+  main { padding: 12px 16px 60px; max-width: 720px; margin: 0 auto; }
+  input, select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+                  background: var(--card); color: var(--text); font-size: 16px; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+          padding: 12px; margin: 12px 0; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0; }
+  .chip { flex: none; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line);
+          background: var(--card); color: var(--text); font-size: 14px; }
+  .chip.on { border-color: var(--accent); color: var(--accent); }
+  .pline { display: flex; align-items: center; min-width: 0; flex: 1; gap: 0; white-space: nowrap; }
+  .pline .nm { flex: none; }
+  .pline .col { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .list button { gap: 10px; }
+  .list button > .muted { flex: none; }
+  .list button { display: flex; justify-content: space-between; width: 100%; text-align: left;
+                 padding: 10px 4px; background: none; border: 0; border-bottom: 1px solid var(--line);
+                 color: var(--text); font-size: 15px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 7px 4px; text-align: right; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  .over { color: var(--over); } .under { color: var(--under); }
+  .big { font-size: 20px; font-weight: 600; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .tag { font-size: 12px; padding: 4px 8px; border-radius: 8px; background: #222733; }
+  .bars { display: flex; align-items: flex-end; gap: 3px; height: 110px; position: relative; margin-top: 8px; }
+  .bar { flex: 1; border-radius: 3px 3px 0 0; min-height: 2px; }
+  .lineMark { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--accent); }
+  .barlabels { display: flex; gap: 3px; font-size: 9px; color: var(--muted); }
+  .barlabels span { flex: 1; text-align: center; overflow: hidden; }
+  .back { background: none; border: 0; color: var(--accent); font-size: 15px; padding: 0; margin-bottom: 4px; }
+  .hidden { display: none; }
+  .badge { font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 6px; margin-left: 6px; }
+  .s-Out, .s-Doubtful { background: #4a1d20; color: #ff8a8e; }
+  .s-Questionable { background: #4a3a12; color: #ffcf66; }
+  .s-Probable, .s-Available { background: #163a28; color: #7ee2a8; }
+  .b2b { background: #3a2a4a; color: #d4a8ff; }
+  .starter { background: #13324a; color: #7cc4ff; }
+  .badge:not([class*="s-"]):not(.b2b):not(.starter) { background: #2a2f3a; color: var(--muted); }
+  .h2 { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #a3abbd; margin: 0 0 8px; }
+  .sport { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; flex: none; }
+  .sport .sp { padding: 5px 16px; font-size: 13px; font-weight: 700; color: var(--muted); text-decoration: none; background: var(--card); white-space: nowrap; }
+  .sport .sp.on { background: var(--accent); color: #111; }
+  :root { --card: #171a21; --card2: #1f232c; --line: #272c37; }
+  body { -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+  header { background: rgba(15, 17, 21, .94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); padding-bottom: 10px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .topbar h1 { margin: 0; font-size: 19px; letter-spacing: -.01em; }
+  .card { border-radius: 16px; padding: 14px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .03), 0 8px 20px rgba(0, 0, 0, .22); }
+  .chip { cursor: pointer; }
+  .chip.on { background: rgba(245, 165, 36, .10); }
+  details summary { color: var(--accent); cursor: pointer; font-weight: 600; padding: 4px 0; font-size: 14px; }
+  main { max-width: 1500px; }
+  @media (max-width: 599px) { .topbar { flex-wrap: wrap; row-gap: 6px; } .sport .sp { padding: 5px 8px; font-size: 12px; } }
+  @media (max-width: 420px) { main { padding: 6px 12px 60px; } header { padding: 12px 12px 8px; } }
+  @media (min-width: 900px) { header { padding: 16px 32px 10px; } main { padding: 12px 32px 60px; } .topbar { justify-content: flex-start; gap: 18px; } }
+  /* ---------- whole-game predictions ---------- */
+  .day { margin: 18px 0 8px; }
+  .ggrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+  .ggrid .card { margin: 0; }
+  @media (min-width: 900px) { .ggrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1300px) { .ggrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .gtop { display: flex; justify-content: space-between; gap: 8px; }
+  .gscore { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; margin: 8px 0 10px; }
+  .gscore .tm { font-size: 17px; font-weight: 700; color: var(--muted); }
+  .gscore .sc { font-size: 30px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; color: var(--muted); }
+  .gscore .fav .tm, .gscore .fav .sc { color: var(--text); }
+  .gscore > div:last-child { text-align: right; }
+  .wbar { display: flex; height: 8px; border-radius: 99px; overflow: hidden; background: var(--card2); gap: 2px; }
+  .wbar i { display: block; background: #3a4150; } .wbar i.f { background: #8fa3c8; } .wbar i.f.over { background: var(--over); }
+  .wtext { display: flex; justify-content: space-between; margin-top: 5px; font-size: 13px; color: var(--muted); }
+  .wtext b { color: var(--text); font-size: 15px; } .wtext b.over { color: var(--over); }
+  .nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 12px 0 6px; }
+  .nums > div { background: var(--card2); border-radius: 10px; padding: 7px 9px; min-width: 0; }
+  .nums span { display: block; font-size: 11.5px; color: var(--muted); } .nums b { font-size: 16px; white-space: nowrap; }
+  .lead { font-size: 13.5px; margin: 8px 0 2px; }
+  .wrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+  .wrow:first-of-type { border-top: 0; }
+  .moves { background: var(--card2); border-radius: 10px; padding: 8px 10px; margin: 8px 0 4px; font-size: 13.5px; }
+  .moves .l { font-weight: 600; } .moves .x { color: #b4bccd; margin-top: 3px; } .moves .x b { color: var(--text); font-weight: 600; }
+  .wrow .l { font-weight: 600; } .wrow .x { color: #b4bccd; }
+  .wrow .v { font-weight: 700; white-space: nowrap; }
+  .fin { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .fin:last-child { border-bottom: 0; }
+  .fin .r { text-align: right; font-weight: 700; }
+  .two { display: grid; gap: 0 28px; } @media (min-width: 900px) { .two { grid-template-columns: 1fr 1fr; } }
+  .note { font-size: 13.5px; line-height: 1.5; color: #b4bccd; margin: 0 0 10px; }
+  #rec td, #rec th { white-space: normal; }
+  .crest { width: 20px; height: 20px; object-fit: contain; vertical-align: -4px; margin-right: 6px; }
+  .ang { padding: 12px 0 2px; } .ang + .ang { border-top: 1px solid var(--line); }
+  .ang td { line-height: 1.15; } .ang tr:last-child td { border-bottom: 0; } .ang th:not(:first-child), .ang td:not(:first-child) { width: 64px; }
+  .rk { font-size: 11px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div class="topbar"><h1>Props Lab · Game sim</h1><div class="sport"><a class="sp" href="index.html#nba">NBA</a><a class="sp" href="nfl.html">NFL</a><a class="sp" href="soccer.html">Soccer</a><a class="sp on" href="games.html">Game sim</a><a class="sp" href="entries.html">Entries</a><a class="sp" href="picks.html">My picks</a></div></div>
+  <div class="muted" id="updated">Loading…</div>
+</header>
+<main>
+  <div class="chips" id="sportchips"></div>
+  <div id="games"></div>
+  <div id="rec"></div>
+</main>
+<script src="proj.js"></script>
+<script>
+// Whole-game predictions. Everything here is made by games/predict.py; this page only shows it.
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const VIEW = "npl_games_view";
+let D = null, sport = "nba";
+try { sport = localStorage.getItem(VIEW) || localStorage.getItem("npl_sport") || "nba"; } catch (e) {}
+if (["#nba", "#nfl", "#soccer"].includes(location.hash)) sport = location.hash.slice(1);
+if (sport !== "nfl" && sport !== "soccer") sport = "nba";
+const WHY = { strength: "Team strength", stars: "Key players", injuries: "Injuries", gone: "Long-term injuries", home: "Home and road", rest: "Rest", qb: "Quarterbacks", weather: "Weather", steady: "Consistency" };
+const CLOSE = { nba: 5, nfl: 7 }, BLOW = { nba: 20, nfl: 17 };
+const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
+const green = (p) => (p >= 80 ? "over" : "");
+const favHome = (p) => p.win >= 50;
+
+// Whole-number score that always shows the favorite ahead
+function score(p) {
+  let h = Math.round(p.hs), a = Math.round(p.as);
+  if (favHome(p) && h <= a) h = a + 1;
+  if (!favHome(p) && a <= h) a = h + 1;
+  return [a, h];
+}
+const timeOf = (g) => new Date(g.start).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const dayOf = (g) => new Date(g.start).toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
+const shortDay = (g) => new Date(g.start).toLocaleDateString([], { month: "short", day: "numeric" });
+
+function leadLine(g) {          // one sentence: who and the biggest reasons
+  const p = g.p, f = favHome(p) ? g.home : g.away, w = Math.max(p.win, 100 - p.win);
+  const pro = { strength: "they've been the stronger team", injuries: "the injuries favor them", home: "they're at home", rest: "they're more rested", qb: "they have the better quarterback" };
+  const con = { strength: "the other team has been stronger", injuries: "injuries hurt them", home: "they're on the road", rest: "they're less rested", qb: "the other team has the better quarterback" };
+  const s = favHome(p) ? 1 : -1, big = (a, b) => Math.abs(b.pts) - Math.abs(a.pts);
+  const why = (g.why || []).filter((x) => x.pts != null);
+  const top = why.filter((x) => pro[x.k] && x.pts * s >= 0.7).sort(big).slice(0, 2).map((x) => pro[x.k]);
+  const against = why.filter((x) => con[x.k] && x.pts * s <= -1.2).sort(big)[0];
+  let t = w < 55 ? `Close to a coin flip, leaning ${f}` : `${f} is favored`;
+  if (top.length) t += `: ${top.join(" and ")}`;
+  if (against) t += `, even though ${con[against.k]}`;
+  return t + ".";
+}
+
+function whyRow(g, x) {
+  let v = "";
+  if (x.pts != null && Math.abs(x.pts) >= 0.1) v = `${x.pts > 0 ? g.home : g.away} +${Math.abs(x.pts).toFixed(1)}`;
+  if (x.tot != null && Math.abs(x.tot) >= 0.5) v = `total ${x.tot > 0 ? "+" : "−"}${Math.abs(x.tot).toFixed(1)}`;
+  return `<div class="wrow"><div><div class="l">${WHY[x.k] || x.k}</div><div class="x">${esc(x.t)}</div></div><div class="v">${v}</div></div>`;
+}
+
+// Injury news since the first prediction: who changed, and what it did to the win chance
+const LAB = (x) => (x ? x.toLowerCase() : "not listed");
+function movesHtml(g) {
+  const m = (g.moves || []).slice(-3).reverse();
+  if (!m.length) return "";
+  const at = (x) => new Date(x).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
+  return `<div class="moves"><div class="l">Injury news</div>${m.map((x) => {
+    const [a, b] = x.win, f = b >= 50, y = Math.round(f ? a : 100 - a), z = Math.round(f ? b : 100 - b), t = f ? g.home : g.away;
+    return `<div class="x"><span class="muted">${at(x.at)}</span> ${x.who.slice(0, 4).map((w) => `<b>${esc(w.n)}</b> (${w.t}) ${w.a ? `${LAB(w.a)} → ` : "now "}${w.b ? LAB(w.b) : "off the report"}`).join(", ")}${x.who.length > 4 ? ` and ${x.who.length - 4} more` : ""}. ${y === z ? `${t} stays at ${z}% to win.` : `${t} ${y}% → ${z}% to win.`}</div>`;
+  }).join("")}</div>`;
+}
+
+function gameCard(g, started) {
+  const p = g.p, [a, h] = score(p), fh = favHome(p), w = Math.max(p.win, 100 - p.win);
+  const h1a = Math.round(p.h1a), h1h = Math.round(p.h1h);
+  const h1f = p.h1h >= p.h1a ? g.home : g.away;
+  const h1p = Math.round(p.h1h >= p.h1a ? p.h1lead : 100 - p.h1lead - p.h1tie);
+  const sheet = (g.why || []).map((x) => whyRow(g, x)).join("");
+  return `<div class="card" data-id="${esc(g.id)}">
+    <div class="gtop muted"><span>${timeOf(g)}${g.neutral ? " · neutral site" : ""}</span><span>${started ? "🔒 Started, prediction locked" : g.saved ? `Simulated ${new Date(g.saved).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : ""}</span></div>
+    <div class="gscore">
+      <div class="${fh ? "" : "fav"}"><div class="tm">${g.away}</div><div class="sc">${a}</div></div>
+      <div class="muted">${g.neutral ? "vs" : "at"}</div>
+      <div class="${fh ? "fav" : ""}"><div class="tm">${g.home}</div><div class="sc">${h}</div></div>
+    </div>
+    <div class="wbar"><i class="${fh ? "" : "f " + green(w)}" style="width:${100 - p.win}%"></i><i class="${fh ? "f " + green(w) : ""}" style="width:${p.win}%"></i></div>
+    <div class="wtext"><span>${fh ? Math.round(100 - p.win) + "%" : `<b class="${green(w)}">${Math.round(w)}%</b> to win`}</span><span>${fh ? `<b class="${green(w)}">${Math.round(w)}%</b> to win` : Math.round(p.win) + "%"}</span></div>
+    <div class="nums">
+      <div><span>First half</span><b>${h1a} – ${h1h}</b><span>${g.away} – ${g.home}</span></div>
+      <div><span>First-half points</span><b>${Math.round(p.h1t)}</b><span>likely ${p.h1r[0]} to ${p.h1r[1]}</span></div>
+      <div><span>Total points</span><b>${Math.round(p.total)}</b><span>likely ${p.tr[0]} to ${p.tr[1]}</span></div>
+    </div>
+    <div class="lead">${esc(leadLine(g))}</div>
+    ${movesHtml(g)}
+    <details data-why="${esc(g.id)}"><summary>Why, and how it could go</summary>
+      ${sheet}
+      <div class="wrow"><div><div class="l">Who could benefit</div><div class="x ben">Checking injuries and matchups…</div></div><div></div></div>
+      ${g.score_why ? `<div class="wrow"><div><div class="l">Total points</div><div class="x">${esc(g.score_why)}</div></div><div></div></div>` : ""}
+      ${g.half_why ? `<div class="wrow"><div><div class="l">First half</div><div class="x">${esc(h1f)} leads at the break in ${h1p}% of simulations. ${esc(g.half_why)}</div></div><div></div></div>` : ""}
+      <div class="wrow"><div><div class="l">How it could go</div><div class="x">Decided by ${CLOSE[sport]} or fewer: ${p.close}%. Blowout (${BLOW[sport]}+): ${p.blow}%. The team trailing at halftime comes back to win: ${p.flip}%.
+        ${g.away} likely scores ${p.ar[0]} to ${p.ar[1]}, ${g.home} ${p.hr[0]} to ${p.hr[1]}.</div></div><div></div></div>
+    </details></div>`;
+}
+
+// Who could benefit: loaded when a game's explanation is opened, because it needs the full player data
+const PLAYERS = {};
+function playerData(sp) {
+  const get = (u) => fetch(u + "?v=" + Date.now()).then((r) => { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); });
+  return (PLAYERS[sp] = PLAYERS[sp] || Promise.all([get(sp === "nba" ? "data.json" : "nfl.json"), get(`proj_${sp}.json`)]).then(([d, cfg]) =>
+    ({ sport: sp, D: d, cfgFile: cfg, label: (s) => Proj.SPORT[sp].labels[s] || s, toast: () => {} })).catch((e) => { delete PLAYERS[sp]; throw e; }));
+}
+const one = (x) => x.toFixed(1);
+function benefitHtml(g, b) {
+  if (!b) return "Not available for this game.";
+  const rows = [g.away, g.home].map((t) => (b.up[t] || []).map((x) => `<div style="margin-top:6px"><b>${esc(x.n)}</b> <span class="muted">${t}${x.q ? ", questionable" : ""}</span> · ${esc(x.label)} ${one(x.from)} → <b>${one(x.proj)}</b><br>${esc(x.why.join(" · "))}</div>`).join("")).join("");
+  const ifs = b.ifs.map((q) => `<div style="margin-top:6px"><b>If ${esc(q.n)} sits</b> <span class="muted">${q.team}, questionable</span><br>${q.who.map((w) => `${esc(w.n)}: ${esc(w.label)} ${one(w.from)} → ${one(w.proj)}`).join("<br>")}</div>`).join("");
+  return (rows || "Nobody gets a clear boost from injuries or the matchup.") + ifs + `<div class="muted" style="margin-top:8px">First number: what we'd project without this game's injuries and matchup. Second: his projection now. It updates with injury news and isn't locked.</div>`;
+}
+let benefitLine = Promise.resolve();      // one at a time: the projection code works on one sport at once
+$("games").addEventListener("toggle", (e) => {
+  const d = e.target, id = d.dataset && d.dataset.why; if (!id || !d.open || d.dataset.done) return;
+  const sp = sport, s = D[sp] || {}, g = [...(s.games || []), ...(s.live || [])].find((x) => x.id === id), box = d.querySelector(".ben");
+  if (!g || !box) return;
+  d.dataset.done = "1";
+  benefitLine = benefitLine.then(async () => {
+    try { box.innerHTML = benefitHtml(g, await ProjUI.boosts(await playerData(sp), g)); }
+    catch (err) { console.error(err); delete d.dataset.done; box.textContent = "Couldn't load the player numbers. Close and open this again to retry."; }
+  });
+}, true);
+
+function renderGames() {
+  const s = D[sport] || {}, started = (s.live || []), up = (s.games || []).filter((g) => new Date(g.start) > new Date());
+  // a game that has tipped off since the page was built is locked too
+  const now = (s.games || []).filter((g) => new Date(g.start) <= new Date() && !started.some((x) => x.id === g.id));
+  let html = "", all = [...started.map((g) => [g, 1]), ...now.map((g) => [g, 1]), ...up.map((g) => [g, 0])];
+  all.sort((a, b) => a[0].start.localeCompare(b[0].start));
+  let day = null;
+  for (const [g, st] of all) {
+    if (dayOf(g) !== day) { html += (day ? "</div>" : "") + `<div class="h2 day">${dayOf(g)}</div><div class="ggrid">`; day = dayOf(g); }
+    html += gameCard(g, st);
+  }
+  $("games").innerHTML = html ? html + "</div>" : `<div class="card muted">No ${sport.toUpperCase()} games coming up in the next ${sport === "nba" ? "two days" : "week"}.</div>`;
+}
+
+const line = (a, b, c = "") => `<tr><td>${a}</td><td>${b}</td>${c !== "" ? `<td>${c}</td>` : ""}</tr>`;
+function bandTable(b, val) {
+  return `<table><tr><th>When it said</th><th>Games</th><th>Favorite won</th></tr>${b.map((x) => line(`${x.lo}–${x.hi}%`, x.n, x.n ? val(x) : "—")).join("")}</table>`;
+}
+function renderRecord() {
+  const s = D[sport] || {}, r = s.record || { n: 0 }, t = s.test, done = s.done || [];
+  let live;
+  if (!r.n) live = `<p class="note">No finished games yet. Each prediction is saved and locked when the game starts, then graded here against the real score.</p>`;
+  else live = `<p class="note">${r.n} game${r.n === 1 ? "" : "s"} since ${r.since}. Each prediction was locked when the game started.${r.n < 50 ? " Too few games to judge yet." : ""}</p>
+    <table>${line("Picked the winner", `${r.right} of ${r.dec} (${pct(r.right, r.dec)}%)`)}
+    ${line("What its own percentages expected", `${Math.round(r.expected)} of ${r.dec}`)}
+    ${line("Home team won", `${r.home} of ${r.dec} (${pct(r.home, r.dec)}%)`)}
+    ${line("Usual miss on the winning margin", `${r.margin_miss} points`)}${line("Usual miss on total points", `${r.total_miss} points`)}
+    ${line("Total landed in the likely range", `${r.in_total} of ${r.n} (aims for 80%)`)}
+    ${r.h1n ? line("Usual miss on first-half points", `${r.h1_miss} points`) + line("Picked the halftime leader", `${r.h1_right} of ${r.h1_dec}`) : ""}</table>
+    <div style="margin-top:10px">${bandTable(r.bands, (x) => `${x.right} (${pct(x.right, x.n)}%)`)}</div>`;
+  const season = sport === "nba" ? (y) => `${y - 1}-${String(y).slice(2)}` : (y) => String(y);
+  const test = !t ? "" : `<div class="card"><div class="h2">Test on past games</div>
+    <p class="note">Before going live it was tried on ${t.n.toLocaleString()} games from ${season(t.seasons[0])} to ${season(t.seasons[1])} that weren't used to build it, using only what was known before each game.</p>
+    <div class="two"><table>${line("Picked the winner", t.win + "%")}${line("Always picking the home team", t.home + "%")}${t.fav ? line("Betting favorite won (comparison only)", t.fav + "%") : ""}
+    ${line("Usual miss on the winning margin", t.margin_miss + " points")}${line("Usual miss on total points", t.total_miss + " points")}${line("Guessing an average total every time", t.base_total_miss + " points")}
+    ${line("Usual miss on first-half points", t.h1_miss + " points")}${line("Picked the halftime leader", t.h1_right + "%")}${line("Total landed in the likely range", t.in_total + "%")}</table>
+    <div>${bandTable(t.bands, (x) => Math.round(x.hit) + "%")}</div></div>
+    <p class="note" style="margin-top:10px">Win chances held up well. Total points are much harder: it is only a little better than guessing an average game, so treat totals as a range.
+    The test knew exactly who played. Before a real game some players are still undecided, so expect live results to be a bit worse.</p></div>`;
+  const rows = done.map((g) => {
+    const [a, h] = score(g.p), q = g.res, tie = q.hs === q.as, ok = favHome(g.p) === (q.hs > q.as), f = favHome(g.p) ? g.home : g.away;
+    return `<div class="fin"><div><b>${g.away} ${q.as}, ${g.home} ${q.hs}</b> <span class="muted">${shortDay(g)}</span></div><div class="r ${tie ? "" : ok ? "over" : "under"}">${tie ? "Tie" : ok ? "✓ Right" : "✗ Wrong"}</div>
+      <div class="muted">Predicted ${g.away} ${a}, ${g.home} ${h} · ${f} ${Math.round(Math.max(g.p.win, 100 - g.p.win))}%</div><div></div>
+      <div class="muted">First half ${q.h1h == null ? "score not in yet" : `${g.away} ${q.h1a}, ${g.home} ${q.h1h}`} · predicted ${Math.round(g.p.h1a)}, ${Math.round(g.p.h1h)}</div></div>`;
+  }).join("");
+  $("rec").innerHTML = `<div class="h2 day">How accurate is it?</div>
+    <div class="card"><div class="h2">Live record</div>${live}</div>
+    ${rows ? `<div class="card"><div class="h2">Finished games</div>${rows}</div>` : ""}${test}
+    <details class="card"><summary>How it works</summary><p class="note" style="margin-top:8px">
+      Each game is played ${(D.sims || 20000).toLocaleString()} times by computer. ${sport === "nba"
+      ? "It starts from how well each team scores and defends, adjusted for opponents and recent games, and who is available: every player has a rating from his box scores, so losing a star moves the number. Then it adds home court and back-to-backs. Questionable players sit out in a share of the simulations, based on how often they really play (58% do, 71% if still questionable in the last hour or so)."
+      : "It starts from how well each team scores and defends, adjusted for opponents and recent games. The starting quarterback is rated on his own. Then it adds missing regulars, home field, rest, wind, rain or snow, and domes. Questionable players sit out in a share of the simulations, based on how often they really play."}
+      The simulations run again on their own in the last hour or two before each game, using the latest injury report, and stop changing when it starts.
+      “Likely” ranges cover 8 of 10 simulations. It never uses betting lines, and it doesn't change your player projections.</p>
+      <p class="note">“Who could benefit” comes from the Projections tab, not the simulations. It lists up to three players per team whose projection is at least 6% higher because of who's out, the defense he faces, a new starting spot, rest or the weather. On past games, players it picked beat their usual by about 7% to 15% on average, but only about half of them went over it in any one game. Compare with the betting line before you use it.</p>
+      <p class="note">Consistency is shown for context only. In testing, teams with swingy results weren't any harder to predict in their next game, so it doesn't move the numbers. A team's own home and road record counts only a little beyond the normal home edge, because it didn't help predict the next game.</p></details>`;
+}
+
+/* ---------- soccer (made by games/predict_soccer.py): chances for many angles instead of one simulated score ---------- */
+let sLeague = "all";
+const TIER = { strong: ["Strong", "over"], ok: ["Some", ""], weak: ["Weak", "muted"] };
+const pr = (x) => Math.round(x) + "%";
+// The price at which a bet with this chance breaks even
+const fair = (p) => { const q = Math.min(99, Math.max(1, p)); const v = q >= 50 ? -Math.round((100 * q) / (100 - q)) : Math.round((100 * (100 - q)) / q); return v > 0 ? "+" + v : "−" + -v; };
+const fam = (k) => k === "btts" ? "btts" : "HDA".includes(k) ? "win" : k.startsWith("f_") ? ("HDA".includes(k[2]) ? "half" : "hgoals") : k[0] === "o" ? "goals" : k[0] === "k" ? "cards" :
+  k[0] === "c" && !k.startsWith("cs") ? (/^c[ha_]/.test(k) ? "tcorners" : "corners") : k[0] === "t" ? (/^t[ha]/.test(k) ? "tshots" : "shots") : "team";
+const tier = (f) => D.soccer.test.families[f].tier;
+const tag = (f) => `<span class="${TIER[tier(f)][1]}" style="font-size:11.5px;font-weight:600">${TIER[tier(f)][0]}</span>`;
+const nm = (x) => esc(typeof x === "string" ? x : x.n);
+const crest = (x) => (x.logo ? `<img class="crest" src="${esc(x.logo)}" alt="" loading="lazy" onerror="this.remove()">` : "");
+const WORDS = { c: "corners", t: "shots on target", k: "cards" };
+function sayIt(g, k, over) {              // "Arsenal over 5.5 corners"
+  const h = nm(g.h), a = nm(g.a), ou = over ? "Over" : "Under", x = k.match(/[\d.]+$/)?.[0];
+  if (k === "H" || k === "A") return over ? `${k === "H" ? h : a} to win` : `${k === "H" ? h : a} not to win`;
+  if (k === "D") return over ? "Draw" : "No draw";
+  if (k === "btts") return over ? "Both teams to score" : "Not both teams to score";
+  if (k.startsWith("cs_")) return `${k[3] === "h" ? h : a} ${over ? "to keep" : "not to keep"} a clean sheet`;
+  if (k.startsWith("wtn_")) return `${k[4] === "h" ? h : a} ${over ? "to win" : "not to win"} without conceding`;
+  if (/^f_[HDA]$/.test(k)) return k[2] === "D" ? (over ? "Level at half-time" : "Not level at half-time") : `${k[2] === "H" ? h : a} ${over ? "leading" : "not leading"} at half-time`;
+  if (k.startsWith("f_o")) return `${ou} ${x} first-half goals`;
+  if (/^c_[HA]$/.test(k)) return `${k[2] === "H" ? h : a} ${over ? "to win" : "not to win"} the most corners`;
+  if (k[0] === "o") return `${ou} ${x} goals`;
+  if (/^[ha][\d.]/.test(k)) return `${k[0] === "h" ? h : a} ${ou.toLowerCase()} ${x} goals`;
+  const t = /^[ctk][ha]/.test(k) ? (k[1] === "h" ? h : a) : "";
+  return `${t ? t + " " + ou.toLowerCase() : ou} ${x} ${WORDS[k[0]]}`;
+}
+// Calls far from what's normal in that league, from groups that tested well
+function standouts(games) {
+  const out = [];
+  for (const g of games) {
+    const best = {};
+    for (const k in g.p) {
+      const f = fam(k), u = D.soccer.usual[g.l]?.[k];
+      if (k === "f_p1" || k === "f_o1" || u == null || tier(f) === "weak" || k.startsWith("cs_")) continue;
+      const over = g.p[k] >= 50, p = over ? g.p[k] : 100 - g.p[k], d = p - (over ? u : 100 - u);
+      if (p >= 60 && p <= 90 && d >= 10 && (!best[f] || d > best[f].d)) best[f] = { g, k, over, p, u: over ? u : 100 - u, d, f };
+    }
+    out.push(...Object.values(best).sort((a, b) => b.d - a.d).slice(0, 2));
+  }
+  return out.sort((a, b) => b.d - a.d).slice(0, 10);
+}
+const two = (label, p, push = 0) => { p = push ? p : Math.round(p); const q = 100 - p - push, pc = (x) => `<b class="${green(x)}">${pr(x)}</b><div class="rk">${fair((100 * x) / (p + q))}</div>`; return `<tr><td>${label}</td><td>${pc(p)}</td><td>${pc(q)}</td></tr>`; };
+const near = (p, pre, x, n) => Object.keys(p).filter((k) => k.startsWith(pre) && /^[\d.]+$/.test(k.slice(pre.length))).map((k) => +k.slice(pre.length)).sort((a, b) => Math.abs(a - x) - Math.abs(b - x)).slice(0, n).sort((a, b) => a - b);
+function angles(g) {
+  const p = g.p, h = nm(g.h), a = nm(g.a), x = g.x;
+  const block = (title, f, head, rows, note = "") => `<div class="ang"><div class="gtop"><b>${title}</b>${tag(f)}</div>${note ? `<div class="muted">${note}</div>` : ""}<table><tr><th></th><th>${head[0]}</th><th>${head[1]}</th></tr>${rows}</table></div>`;
+  const ou = (pre, v, n, who = "") => near(p, pre, v, n).map((l) => two(`${who}${l}`, p[pre + l])).join("");
+  return block("Winner", "win", ["Yes", "No"], two(h, p.H) + two("Draw", p.D) + two(a, p.A) + two(`${h} or draw`, 100 - p.A) + two(`${a} or draw`, 100 - p.H) + two(`${h}, draw = money back`, p.H, p.D)) +
+    block("Total goals", "goals", ["Over", "Under"], [1.5, 2.5, 3.5].map((l) => two(l, p["o" + l])).join(""), `Expected: ${(x.g[0] + x.g[1]).toFixed(1)}`) +
+    block("Both teams to score", "btts", ["Yes", "No"], two("Both score", p.btts)) +
+    block("Team goals", "team", ["Over", "Under"], [0.5, 1.5, 2.5].map((l) => two(`${h} ${l}`, p["h" + l])).join("") + [0.5, 1.5, 2.5].map((l) => two(`${a} ${l}`, p["a" + l])).join("")) +
+    block("Winning without conceding", "team", ["Yes", "No"], two(h, p.wtn_h) + two(a, p.wtn_a)) +
+    block("First-half goals", "hgoals", ["Over", "Under"], two("0.5", p["f_o0.5"]) + two(`1 <span class="muted">(${pr(p.f_p1)} money back)</span>`, p.f_o1, p.f_p1) + two("1.5", p["f_o1.5"]), `Expected: ${(x.h1[0] + x.h1[1]).toFixed(1)}. A line of 1 pays back if exactly one goal is scored.`) +
+    block("Leading at half-time", "half", ["Yes", "No"], two(h, p.f_H) + two("Level", p.f_D) + two(a, p.f_A)) +
+    block("Total corners", "corners", ["Over", "Under"], ou("c", x.co[0] + x.co[1], 3), `Expected: ${(x.co[0] + x.co[1]).toFixed(1)}`) +
+    block("Team corners", "tcorners", ["Over", "Under"], ou("ch", x.co[0], 3, h + " ") + ou("ca", x.co[1], 3, a + " "), `Expected: ${h} ${x.co[0].toFixed(1)}, ${a} ${x.co[1].toFixed(1)}. Most corners: ${h} ${pr(p.c_H)}, ${a} ${pr(p.c_A)}.`) +
+    block("Total shots on target", "shots", ["Over", "Under"], ou("t", x.st[0] + x.st[1], 3), `Expected: ${(x.st[0] + x.st[1]).toFixed(1)}`) +
+    block("Team shots on target", "tshots", ["Over", "Under"], ou("th", x.st[0], 2, h + " ") + ou("ta", x.st[1], 2, a + " ")) +
+    block("Cards", "cards", ["Over", "Under"], ou("k", x.ca[0] + x.ca[1], 3) + two(`${h} 1.5`, p["kh1.5"]) + two(`${a} 1.5`, p["ka1.5"]), `Expected: ${(x.ca[0] + x.ca[1]).toFixed(1)}. Every yellow or red counts as one.`);
+}
+function dkLine(g) {
+  const o = g.dk; if (!o || o.h == null || o.d == null || o.a == null) return "";
+  const imp = (v) => (v > 0 ? 100 / (v + 100) : -v / (-v + 100)), r = [o.h, o.d, o.a].map(imp), t = r[0] + r[1] + r[2];
+  return `<div class="muted" style="margin-top:4px">DraftKings, for comparison: ${r.map((v) => pr((100 * v) / t)).join(" / ")}</div>`;
+}
+// Who is out, from D.soccer.news (games/soccer_squads.py)
+function whosOut(t, day) {
+  const n = D.soccer.news?.clubs[t.id]; if (!n) return "";
+  const when = (d) => new Date(d + "T12:00").toLocaleDateString([], { month: "short", day: "numeric" });
+  const one = (p) => {
+    if (n.src !== "list") return esc(p.n);
+    if (p.st === "GTD") return `${esc(p.n)} <span class="muted">(doubtful)</span>`;
+    const back = !p.back ? "" : p.back <= day ? ", could be back" : `, until about ${when(p.back)}`;
+    return `${esc(p.n)} <span class="muted">(${p.st === "Sus" ? "suspended" : "out"}${back})</span>`;
+  };
+  const reg = n.p.filter((p) => p.start >= 0.3), rest = n.p.filter((p) => p.start < 0.3), list = reg.map(one).join(", ");
+  const body = n.src === "list" ? `<div>${list ? "Regulars: " + list : "No regulars out"}</div>` + (rest.length ? `<div class="muted" style="margin-top:3px">Also listed: ${rest.map((p) => esc(p.n)).join(", ")}</div>` : "")
+    : `<div>${list ? "Regulars not in the squad last league game: " + list : "Every regular was in the squad last league game"}</div>`;
+  return `<div style="margin-bottom:9px;font-size:13.5px;line-height:1.45"><b>${nm(t)}</b>${body}</div>`;
+}
+const outNote = (srcs) => `<div class="muted">${srcs.includes("list") ? "From Sleeper's injury list. Return dates are estimates. " : ""}${srcs.includes("last") ? "There's no free injury list for this league, so this only shows who missed the last game. It doesn't change predictions." : ""}</div>`;
+function outBlock(g) {
+  const day = g.start.slice(0, 10), s = [g.h, g.a].map((t) => D.soccer.news?.clubs[t.id]?.src).filter(Boolean);
+  return s.length ? `<details><summary>Who's out</summary><div style="margin-top:8px">${whosOut(g.h, day)}${whosOut(g.a, day)}${outNote(s)}</div></details>` : "";
+}
+function soccerCard(g, started) {
+  const p = g.p, best = Math.max(p.H, p.D, p.A), seg = (v) => `<i class="${v === best ? "f " + green(v) : ""}" style="width:${v}%"></i>`;
+  const cell = (v, l) => `<span>${l} <b class="${green(v)}" style="${v === best ? "" : "font-weight:400"}">${pr(v)}</b></span>`;
+  return `<div class="card" data-id="${esc(g.id)}">
+    <div class="gtop muted"><span>${timeOf(g)} · ${esc(D.soccer.leagues[g.l])}</span><span>${started ? "🔒 Locked" : ""}</span></div>
+    <div class="gscore"><div class="${p.H >= p.A ? "fav" : ""}"><div class="tm">${crest(g.h)}${nm(g.h)}</div><div class="sc">${g.x.g[0].toFixed(1)}</div></div>
+      <div class="muted" style="text-align:center">expected<br>goals</div>
+      <div class="${p.A > p.H ? "fav" : ""}"><div class="tm">${crest(g.a)}${nm(g.a)}</div><div class="sc">${g.x.g[1].toFixed(1)}</div></div></div>
+    <div class="wbar">${seg(p.H)}${seg(p.D)}${seg(p.A)}</div>
+    <div class="wtext">${cell(p.H, "Win")}${cell(p.D, "Draw")}${cell(p.A, "Win")}</div>${dkLine(g)}
+    <div class="nums">
+      <div><span>Over 2.5 goals</span><b class="${green(p["o2.5"])}">${pr(p["o2.5"])}</b></div>
+      <div><span>Both score</span><b class="${green(p.btts)}">${pr(p.btts)}</b></div>
+      <div><span>Corners</span><b>${(g.x.co[0] + g.x.co[1]).toFixed(1)}</b></div>
+    </div>
+    <div class="nums" style="margin-top:0">
+      <div><span>1st half over 1</span><b class="${green(p.f_o1)}">${pr(p.f_o1)}</b></div>
+      <div><span>Shots on target</span><b>${(g.x.st[0] + g.x.st[1]).toFixed(1)}</b></div>
+      <div><span>Cards</span><b>${(g.x.ca[0] + g.x.ca[1]).toFixed(1)}</b></div>
+    </div>
+    <div class="lead">Most likely scores: ${g.top.map((t) => `${t[0]}–${t[1]} (${t[2]}%)`).join(", ")}</div>
+    <details><summary>All angles</summary>${angles(g)}</details>
+    ${started ? "" : outBlock(g)}
+    ${g.why ? `<details><summary>Why</summary>${g.why.map((w) => `<div class="wrow"><div><div class="l">${esc(w[0])}</div><div class="x">${esc(w[2])}</div></div><div class="v">${esc(w[1])}</div></div>`).join("")}</details>` : ""}</div>`;
+}
+function renderSoccer() {
+  const s = D.soccer;
+  if (!s) { $("games").innerHTML = `<div class="card muted">Soccer predictions appear after the next update.</div>`; $("rec").innerHTML = ""; return; }
+  const now = new Date(), all = [...s.live.map((g) => [g, 1]), ...s.games.map((g) => [g, new Date(g.start) <= now ? 1 : 0])].filter(([g], i, L) => L.findIndex((y) => y[0].id === g.id) === i);
+  const here = all.filter(([g]) => sLeague === "all" || g.l === sLeague).sort((a, b) => a[0].start.localeCompare(b[0].start));
+  const lg = Object.entries(s.leagues).filter(([k]) => all.some(([g]) => g.l === k));
+  const top = standouts(here.filter((x) => !x[1]).map((x) => x[0]));
+  let html = `<div class="chips">${[["all", "All leagues"], ...lg].map(([k, l]) => `<button class="chip ${k === sLeague ? "on" : ""}" data-lg="${k}">${esc(l)}</button>`).join("")}</div>`;
+  if (top.length) html += `<div class="card"><div class="h2">What stands out</div><p class="note">Calls furthest from what's normal in that league. “Break-even” is the price that matches the chance: a bet is only good value if your book pays more than that. The small numbers under “All angles” are break-even prices too. In testing, calls like these were given ${s.test.standouts.said}% on average and came true ${s.test.standouts.hit}% of the time.</p>
+    <div class="two">${top.map((x) => `<div class="fin"><div><b>${sayIt(x.g, x.k, x.over)}</b></div><div class="r ${green(x.p)}">${pr(x.p)}</div><div class="muted" style="grid-column:1/-1">${nm(x.g.h)} vs ${nm(x.g.a)}, ${shortDay(x.g)}<br>Usually ${pr(x.u)} · break-even ${fair(x.p)}</div></div>`).join("")}</div></div>`;
+  let day = null;
+  for (const [g, st] of here) {
+    if (dayOf(g) !== day) { html += (day ? "</div>" : "") + `<div class="h2 day">${dayOf(g)}</div><div class="ggrid">`; day = dayOf(g); }
+    html += soccerCard(g, st);
+  }
+  $("games").innerHTML = html + (day ? "</div>" : `<div class="card muted">No league games in the next week.</div>`);
+  $("games").querySelectorAll("[data-lg]").forEach((b) => (b.onclick = () => { sLeague = b.dataset.lg; renderSoccer(); }));
+  soccerRecord();
+}
+function soccerRecord() {
+  const s = D.soccer, r = s.record, t = s.test, fams = Object.entries(s.families);
+  const live = !r.n ? `<p class="note">No finished games yet. Every angle is saved and locked at kickoff, then graded here.</p>` : `<p class="note">${r.n} game${r.n === 1 ? "" : "s"} since ${shortDay({ start: r.since })}, each locked at kickoff.${r.n < 50 ? " Too few to judge yet." : ""}</p>
+    <table>${line("Picked the result (win, draw or loss)", `${r.right} of ${r.n} (${pct(r.right, r.n)}%)`)}${line("What its own percentages expected", `${Math.round(r.expected)} of ${r.n}`)}${line("Home team won", `${r.home} of ${r.n} (${pct(r.home, r.n)}%)`)}</table>
+    <table style="margin-top:10px"><tr><th>Angle</th><th>Likelier side came true</th><th>Expected</th></tr>${fams.filter(([k]) => r.fam[k]).map(([k, l]) => line(l, `${pct(r.fam[k][1], r.fam[k][0])}%`, `${pct(r.fam[k][2], r.fam[k][0])}%`)).join("")}</table>`;
+  const band = (b) => (b && b[1] != null && b[0] >= 50 ? Math.round(b[1]) + "%" : "—");
+  const rows = s.done.map((g) => {
+    const q = g.res, k = ["H", "D", "A"].reduce((x, y) => (g.p[y] > g.p[x] ? y : x)), real = q.g[0] > q.g[1] ? "H" : q.g[0] < q.g[1] ? "A" : "D";
+    return `<div class="fin"><div><b>${nm(g.h)} ${q.g[0]}–${q.g[1]} ${nm(g.a)}</b> <span class="muted">${shortDay(g)}</span></div><div class="r ${k === real ? "over" : "under"}">${k === real ? "✓ Right" : "✗ Wrong"}</div>
+      <div class="muted">Expected ${g.x.g[0].toFixed(1)}–${g.x.g[1].toFixed(1)} · ${k === "D" ? "draw" : nm(k === "H" ? g.h : g.a)} ${pr(g.p[k])}${q.co ? ` · corners ${q.co[0] + q.co[1]} (expected ${(g.x.co[0] + g.x.co[1]).toFixed(1)})` : ""}${q.h1 ? ` · first half ${q.h1[0]}–${q.h1[1]}` : ""}</div><div></div></div>`;
+  }).join("");
+  $("rec").innerHTML = `<div class="h2 day">How accurate is it?</div><div class="card"><div class="h2">Live record</div>${live}</div>${rows ? `<div class="card"><div class="h2">Finished games</div>${rows}</div>` : ""}
+    <div class="card"><div class="h2">Test on past games</div><p class="note">Tried on ${t.n.toLocaleString()} games from ${t.seasons[0]}-${String(t.seasons[0] + 1).slice(2)} to now that weren't used to build it. It used only what was known before each game, except that it knew exactly who was missing, so live results may be slightly worse. It picked the right result ${t.win}% of the time (win, draw or loss). Always saying “home win” gets ${t.home}%.</p>
+    <div style="overflow-x:auto"><table><tr><th>Angle</th><th>Beats a guess?</th><th>Said 60s</th><th>Said 70s</th><th>Said 80+</th></tr>${fams.map(([k, l]) => { const f = t.families[k]; return `<tr><td>${l}</td><td>${tag(k)}</td><td>${band(f.bands[1])}</td><td>${band(f.bands[2])}</td><td>${band(f.bands[3])}</td></tr>`; }).join("")}</table></div>
+    <p class="note" style="margin-top:10px">“Said 70s” = how often calls it gave 70–79% came true. The percentages hold up on every angle. “Beats a guess” is how much it knows beyond the league's usual rate. Weak means it knows almost nothing extra, so treat total corners and both teams to score as close to an average game.</p></div>
+    <details class="card"><summary>How it works</summary><p class="note" style="margin-top:8px">Every team is rated on goals, first-half goals, shots, shots on target, corners and cards, both made and allowed, adjusted for opponents and home advantage, with recent games counting more. Those ratings give the expected numbers, and the chances follow from them. It covers league games in the top five leagues; cups and internationals aren't predicted.</p>
+    <p class="note"><b>Injuries and suspensions</b> count in the Premier League and La Liga, where there's a free list. Missing regulars lower a team's expected goals, shots and corners, more so if they create a lot of its attack. A doubtful player counts as half missing, which is an assumption.${t.missing ? ` On past games, knowing exactly who was missing moved the right-result rate from ${t.missing.win[0]}% to ${t.missing.win[1]}%, so it helps a little, not a lot.` : ""}</p>
+    <p class="note"><b>It doesn't know</b> about injuries in the Bundesliga, Serie A and Ligue 1, rest, or confirmed lineups. Check the team news before trusting a number. Betting odds are shown for comparison only and never used.</p></details>`;
+}
+
+function render() {
+  $("sportchips").innerHTML = ["nba", "nfl", "soccer"].map((s) => `<button class="chip ${s === sport ? "on" : ""}" data-s="${s}">${s === "soccer" ? "Soccer" : s.toUpperCase()}</button>`).join("");
+  $("sportchips").querySelectorAll("button").forEach((b) => (b.onclick = () => { sport = b.dataset.s; try { localStorage.setItem(VIEW, sport); } catch (e) {} render(); }));
+  if (sport === "soccer") renderSoccer(); else { renderGames(); renderRecord(); }
+}
+// Coming back to the page after a while loads the newest simulations
+let seen = Date.now();
+document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - seen > 5 * 60000) location.reload(); });
+fetch("games.json?v=" + Date.now()).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => {
+  D = d;
+  const t = d.updated.replace("Z", ":00Z");
+  $("updated").textContent = `Updated ${new Date(t).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}. Predictions re-run on their own until a game starts.`;
+  render();
+}).catch((e) => { console.error(e); $("updated").textContent = "Predictions aren't ready yet. They appear after the next update."; });
+</script>
+</body>
+</html>
